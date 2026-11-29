@@ -6,6 +6,7 @@ import com.mibusrioja.app.domain.model.RouteNode
 import com.mibusrioja.app.domain.model.TripPlan
 import com.mibusrioja.app.domain.model.TripStep
 import com.mibusrioja.app.domain.model.TripStepType
+import com.mibusrioja.app.domain.model.activeAlertMetersByStep
 import com.mibusrioja.app.domain.model.alertTargets
 import com.mibusrioja.app.domain.model.hasActiveAlerts
 import org.junit.Assert.assertEquals
@@ -87,5 +88,19 @@ class TripPlanAlertsTest {
             listOf(TripStep(TripStepType.TOMAR_COLECTIVO, linea11, subida, bajada.copy(codParada = null), "Tomá la 11"))
         )
         assertFalse(sinCodigo.hasActiveAlerts(listOf(alerta(linea11, bajada))))
+    }
+
+    @Test
+    fun `el transbordo muestra la distancia de su alerta solo si esta activa`() {
+        assertEquals(emptyMap<Int, Int>(), conTransbordo.activeAlertMetersByStep(emptyList()))
+        assertEquals(
+            emptyMap<Int, Int>(),
+            conTransbordo.activeAlertMetersByStep(listOf(alerta(linea11, transbordo, activa = false)))
+        )
+        val editada = alerta(linea11, transbordo).copy(distanciaMetros = 200)
+        assertEquals(
+            mapOf(1 to 200, 2 to 100),
+            conTransbordo.activeAlertMetersByStep(listOf(editada, alerta(linea22, bajada)))
+        )
     }
 }
