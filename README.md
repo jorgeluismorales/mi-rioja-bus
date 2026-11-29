@@ -43,7 +43,7 @@ app/src/main/java/com/mibusrioja/app
 ├── data/        API (Retrofit), repositorios, Room, DataStore, tiles del mapa
 ├── domain/      modelos, casos de uso (planificador, tarifas, saldo), geoutils
 ├── service/     servicio en primer plano de alertas
-├── ui/          pantallas Compose (map, planner, alerts, tariffs, balance, sales, about)
+├── ui/          pantallas Compose (map, planner, alerts, tariffs, balance, sales)
 └── util/        reporte de crashes/ANR
 ```
 
