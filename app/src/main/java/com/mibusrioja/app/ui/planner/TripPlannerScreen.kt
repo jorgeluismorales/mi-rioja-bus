@@ -87,6 +87,7 @@ fun TripPlannerScreen(
     val destDescription by viewModel.destDescription.collectAsStateWithLifecycle()
     val destLocation by viewModel.destLocation.collectAsStateWithLifecycle()
     val tripAlertsActive by viewModel.tripAlertsActive.collectAsStateWithLifecycle()
+    val tripStepAlertMeters by viewModel.tripStepAlertMeters.collectAsStateWithLifecycle()
     val isActivatingAlerts by viewModel.isActivatingAlerts.collectAsStateWithLifecycle()
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val tileUrl by viewModel.tileUrl.collectAsStateWithLifecycle()
@@ -436,7 +437,8 @@ fun TripPlannerScreen(
                         ) {
                             TripStepCard(
                                 step = step,
-                                isLast = index == tripPlan!!.pasos.lastIndex
+                                isLast = index == tripPlan!!.pasos.lastIndex,
+                                alertMeters = tripStepAlertMeters[index].takeIf { hasLocationPermission }
                             )
                         }
                     }
@@ -677,7 +679,8 @@ fun TripResultsHeader(
 @Composable
 fun TripStepCard(
     step: TripStep,
-    isLast: Boolean
+    isLast: Boolean,
+    alertMeters: Int? = null
 ) {
     Row(
         modifier = Modifier.fillMaxWidth()
@@ -857,8 +860,7 @@ fun TripStepCard(
                                 color = InfoBlue
                             )
 
-                            // Badge: Alerta 100m configurada
-                            Surface(
+                            if (alertMeters != null) Surface(
                                 shape = RoundedCornerShape(8.dp),
                                 color = RiojaOrange.copy(alpha = 0.2f),
                                 border = BorderStroke(1.dp, RiojaOrange.copy(alpha = 0.5f))
@@ -875,7 +877,7 @@ fun TripStepCard(
                                     )
                                     Spacer(modifier = Modifier.width(3.dp))
                                     Text(
-                                        text = "⚡ Alerta 100m configurada",
+                                        text = "Alerta a $alertMeters m activa",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = RiojaOrange

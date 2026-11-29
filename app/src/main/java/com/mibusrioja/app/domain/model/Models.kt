@@ -122,25 +122,38 @@ data class TripStep(
 
 enum class TripStepType { CAMINAR, TOMAR_COLECTIVO, TRANSBORDO, LLEGAR }
 
-/** Paradas del viaje que llevan alerta de proximidad: cada transbordo y la bajada final. */
-fun TripPlan.alertTargets(): List<Pair<BusLine, RouteNode>> {
-    val targets = mutableListOf<Pair<BusLine, RouteNode>>()
+private data class AlertTarget(val stepIndex: Int, val line: BusLine, val stop: RouteNode)
+
+private fun TripPlan.alertTargetsByStep(): List<AlertTarget> {
+    val targets = mutableListOf<AlertTarget>()
     for (i in pasos.indices) {
         val step = pasos[i]
         if (step.tipo == TripStepType.TRANSBORDO) {
             val prevBus = pasos.take(i).lastOrNull { it.tipo == TripStepType.TOMAR_COLECTIVO }
             val line = prevBus?.linea ?: step.linea
             val stop = step.paradaOrigen
-            if (line != null && stop?.codParada != null) targets.add(line to stop)
+            if (line != null && stop?.codParada != null) targets.add(AlertTarget(i, line, stop))
         }
     }
-    pasos.lastOrNull { it.tipo == TripStepType.TOMAR_COLECTIVO }?.let { last ->
-        val line = last.linea
-        val stop = last.paradaDestino
-        if (line != null && stop?.codParada != null) targets.add(line to stop)
+    val lastBus = pasos.indexOfLast { it.tipo == TripStepType.TOMAR_COLECTIVO }
+    if (lastBus >= 0) {
+        val line = pasos[lastBus].linea
+        val stop = pasos[lastBus].paradaDestino
+        if (line != null && stop?.codParada != null) targets.add(AlertTarget(lastBus, line, stop))
     }
     return targets
 }
+
+/** Paradas del viaje que llevan alerta de proximidad: cada transbordo y la bajada final. */
+fun TripPlan.alertTargets(): List<Pair<BusLine, RouteNode>> =
+    alertTargetsByStep().map { it.line to it.stop }
+
+/** Distancia de aviso de las alertas activas del viaje, por índice del paso al que corresponden. */
+fun TripPlan.activeAlertMetersByStep(alerts: List<Alert>): Map<Int, Int> =
+    alertTargetsByStep().mapNotNull { t ->
+        alerts.firstOrNull { it.activa && it.codLinea == t.line.codLinea && it.codParada == t.stop.codParada }
+            ?.let { t.stepIndex to it.distanciaMetros }
+    }.toMap()
 
 /** True si cada parada con alerta del viaje tiene hoy una alerta activa. */
 fun TripPlan.hasActiveAlerts(alerts: List<Alert>): Boolean {

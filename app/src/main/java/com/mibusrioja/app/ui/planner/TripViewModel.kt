@@ -11,6 +11,7 @@ import com.mibusrioja.app.domain.model.LineGroup
 import com.mibusrioja.app.domain.model.FrequentDestination
 import com.mibusrioja.app.domain.model.PlaceSuggestion
 import com.mibusrioja.app.domain.model.TripPlan
+import com.mibusrioja.app.domain.model.activeAlertMetersByStep
 import com.mibusrioja.app.domain.model.alertTargets
 import com.mibusrioja.app.domain.model.hasActiveAlerts
 import com.mibusrioja.app.domain.usecase.CreateAlertUseCase
@@ -96,6 +97,11 @@ class TripViewModel @Inject constructor(
     val tripAlertsActive: StateFlow<Boolean> =
         combine(_tripPlan, getAlertsUseCase()) { plan, alerts -> plan?.hasActiveAlerts(alerts) == true }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    /** Distancia de aviso de cada paso del viaje que tiene una alerta activa. */
+    val tripStepAlertMeters: StateFlow<Map<Int, Int>> =
+        combine(_tripPlan, getAlertsUseCase()) { plan, alerts -> plan?.activeAlertMetersByStep(alerts).orEmpty() }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
     private val _alertsActivated = MutableSharedFlow<Int>(extraBufferCapacity = 1)
     /** Cantidad de alertas recién activadas; se emite una sola vez por activación. */
