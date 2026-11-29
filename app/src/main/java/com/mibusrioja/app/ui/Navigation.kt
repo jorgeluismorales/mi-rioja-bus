@@ -17,7 +17,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
-import com.mibusrioja.app.ui.about.AboutScreen
 import com.mibusrioja.app.ui.alerts.AlertsScreen
 import com.mibusrioja.app.ui.balance.SaldoScreen
 import com.mibusrioja.app.ui.map.MapScreen
@@ -34,7 +33,6 @@ sealed class Screen(val route: String) {
     data object Tariffs : Screen("tariffs")
     data object Balance : Screen("balance")
     data object SalePoints : Screen("sales")
-    data object About : Screen("about")
 }
 
 // ── Bottom Navigation Item Model ──────────────────────────────────────────────
@@ -49,8 +47,7 @@ private val bottomNavItems = listOf(
     BottomNavItem(Screen.Planner, "Planificar", Icons.Default.AltRoute),
     BottomNavItem(Screen.Alerts, "Alertas", Icons.Default.NotificationsActive),
     BottomNavItem(Screen.Tariffs, "Tarifas", Icons.Default.ConfirmationNumber),
-    BottomNavItem(Screen.Balance, "Saldo", Icons.Default.CreditCard),
-    BottomNavItem(Screen.About, "Info", Icons.Default.Info)
+    BottomNavItem(Screen.Balance, "Saldo", Icons.Default.CreditCard)
 )
 
 // ── AppBottomNav Composable ───────────────────────────────────────────────────
@@ -152,7 +149,6 @@ fun AppNavHost(
                 onOpenSalePoints = { navController.navigate(Screen.SalePoints.route) }
             )
         }
-        composable(Screen.About.route) { AboutScreen() }
         composable(Screen.SalePoints.route) {
             SalePointsScreen(onBack = { navController.popBackStack() })
         }
