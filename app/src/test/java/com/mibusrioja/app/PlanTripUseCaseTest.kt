@@ -85,6 +85,48 @@ class PlanTripUseCaseTest {
         assertSoloLinea11(planTripNorteSur(-29.3888087, -66.8231107, -29.434720, -66.871530).getOrThrow())
     }
 
+    // Troncales y complementarias que pasan por el norte o cerca del Hospital Vera Barros
+    private val planTripCiudad = BusRepository(
+        FakeMireBusApi(
+            routeProvider = { cod ->
+                if (cod in listOf("10", "11", "12", "22", "24", "30")) TestFixtures.parse("rutaLinea_$cod.json")
+                else RutaLineaResponse(error = 1, nodos = emptyList())
+            }
+        ),
+        FakeNominatimApi(),
+        NoApiCache
+    ).let { PlanTripUseCase(GetLinesUseCase(it), GetRouteUseCase(it)) }
+
+    private fun TripPlan.caminataMetros() = pasos
+        .filter { it.tipo == TripStepType.CAMINAR || it.tipo == TripStepType.TRANSBORDO }
+        .sumOf { it.distanciaMetros }
+
+    @Test
+    fun `de barrio norte al hospital Vera Barros combina el troncal norte`() = runTest {
+        val hospital = RIOJA_DESTINATIONS.first { it.title.contains("Vera Barros") }
+        val plan = planTripCiudad(-29.3888087, -66.8231107, hospital.lat, hospital.lng).getOrThrow()
+
+        // Antes: L4 caminando ~1 km hasta la parada y ~1,1 km hasta el hospital
+        val lineas = plan.pasos.filter { it.tipo == TripStepType.TOMAR_COLECTIVO }.map { it.linea!!.codLinea }
+        assertEquals("11", lineas.first())
+        assertEquals(2, lineas.size)
+        assertTrue(plan.caminataMetros() < 800)
+    }
+
+    @Test
+    fun `de barrio norte a UNLaR sigue siendo un solo colectivo con todas las lineas`() = runTest {
+        val unlar = RIOJA_DESTINATIONS.first { it.title == "UNLaR" }
+        assertSoloLinea11(planTripCiudad(-29.3888087, -66.8231107, unlar.lat, unlar.lng).getOrThrow())
+    }
+
+    @Test
+    fun `no elige la parada a la que el colectivo llega recien a la vuelta`() = runTest {
+        // La parada de la 11 más cercana a la plaza está en la vuelta, unos 39 km después; antes pasa a ~470 m
+        val plaza = RIOJA_DESTINATIONS.first { it.title == "Plaza 25 de Mayo" }
+        val plan = planTripCiudad(-29.3888087, -66.8231107, plaza.lat, plaza.lng).getOrThrow()
+        assertTrue("duración ${plan.duracionEstimadaMin} min", plan.duracionEstimadaMin < 60)
+    }
+
     @Test
     fun `origen lejano devuelve NoRouteException`() = runTest {
         val result = planTrip(-34.6, -58.4, -29.434720, -66.871530)

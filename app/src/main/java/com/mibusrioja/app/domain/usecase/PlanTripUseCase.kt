@@ -22,15 +22,37 @@ class PlanTripUseCase @Inject constructor(
 ) {
     private companion object {
         const val MAX_WALK_M = 800.0
-        /** Un solo colectivo caminando un poco más se prefiere a un transbordo. */
         const val MAX_WALK_DIRECT_M = 1200.0
         const val MAX_TRANSFER_M = 300.0
         const val PLAN_TIMEOUT_MS = 30_000L
+
+        const val WALK_M_PER_MIN = 80.0
+        const val BUS_M_PER_MIN = 400.0
+
+        /** Cada minuto caminando pesa como dos arriba del colectivo. */
+        const val WALK_WEIGHT = 2.0
+
+        /** Espera del segundo colectivo y molestia de bajarse. */
+        const val TRANSFER_PENALTY_MIN = 20.0
     }
 
     private data class StopRef(val nodeIndex: Int, val node: RouteNode)
 
-    private data class LineRoute(val line: BusLine, val nodes: List<RouteNode>, val stops: List<StopRef>)
+    private class LineRoute(
+        val line: BusLine,
+        val nodes: List<RouteNode>,
+        val stops: List<StopRef>,
+        /** Metros recorridos desde el inicio hasta cada nodo. */
+        val cumM: DoubleArray
+    ) {
+        fun busM(from: StopRef, to: StopRef) = cumM[to.nodeIndex] - cumM[from.nodeIndex]
+    }
+
+    private data class Candidate(val cost: Double, val build: () -> TripPlan)
+
+    /** Costo en minutos que se minimiza para elegir el viaje. */
+    private fun costMin(walkM: Double, busM: Double, transbordos: Int) =
+        WALK_WEIGHT * walkM / WALK_M_PER_MIN + busM / BUS_M_PER_MIN + TRANSFER_PENALTY_MIN * transbordos
 
     suspend operator fun invoke(
         originLat: Double,
@@ -46,15 +68,16 @@ class PlanTripUseCase @Inject constructor(
                 async {
                     val nodes = getRouteUseCase(line.codLinea).getOrNull() ?: return@async null
                     val stops = nodes.mapIndexedNotNull { i, n -> if (n.esParada) StopRef(i, n) else null }
-                    if (stops.size < 2) null else LineRoute(line, nodes, stops)
+                    if (stops.size < 2) null else LineRoute(line, nodes, stops, cumulativeMeters(nodes))
                 }
             }.mapNotNull { it.await() }
         }
 
         withContext(Dispatchers.Default) { withTimeout(PLAN_TIMEOUT_MS) {
-            val plan = findBestDirect(routes, originLat, originLng, destLat, destLng, MAX_WALK_M)
-                ?: findBestDirect(routes, originLat, originLng, destLat, destLng, MAX_WALK_DIRECT_M)
-                ?: findBestTransfer(routes, originLat, originLng, destLat, destLng)
+            val plan = listOfNotNull(
+                findBestDirect(routes, originLat, originLng, destLat, destLng),
+                findBestTransfer(routes, originLat, originLng, destLat, destLng)
+            ).minByOrNull { it.cost }?.build?.invoke()
             plan ?: throw NoRouteException(
                 "No encontramos un recorrido de colectivo entre tu ubicación y ese destino (buscamos paradas hasta 800 m)."
             )
@@ -69,6 +92,14 @@ class PlanTripUseCase @Inject constructor(
 
     private fun recorridoEntre(nodes: List<RouteNode>, fromIndex: Int, toIndex: Int): List<RouteNode> =
         nodes.subList(minOf(fromIndex, toIndex), maxOf(fromIndex, toIndex) + 1)
+
+    private fun cumulativeMeters(nodes: List<RouteNode>): DoubleArray {
+        val cum = DoubleArray(nodes.size)
+        for (i in 1 until nodes.size) {
+            cum[i] = cum[i - 1] + GeoUtils.distanceMeters(nodes[i - 1].lat, nodes[i - 1].lng, nodes[i].lat, nodes[i].lng)
+        }
+        return cum
+    }
 
     private fun recorridoMetros(recorrido: List<RouteNode>): Double {
         var total = 0.0
@@ -92,34 +123,35 @@ class PlanTripUseCase @Inject constructor(
                 TripStepType.LLEGAR -> {}
             }
         }
-        return (walk / 80.0 + bus / 400.0 + transbordos * 5).roundToInt().coerceAtLeast(1)
+        return (walk / WALK_M_PER_MIN + bus / BUS_M_PER_MIN + transbordos * 5).roundToInt().coerceAtLeast(1)
     }
 
     private fun findBestDirect(
         routes: List<LineRoute>,
         originLat: Double, originLng: Double,
-        destLat: Double, destLng: Double,
-        maxWalkM: Double
-    ): TripPlan? {
-        var best: TripPlan? = null
-        var bestScore = Double.MAX_VALUE
+        destLat: Double, destLng: Double
+    ): Candidate? {
+        var best: Candidate? = null
 
         for (route in routes) {
-            val board = route.stops.filter { dist(it.node, originLat, originLng) <= maxWalkM }
+            val board = route.stops.mapNotNull { st ->
+                dist(st.node, originLat, originLng).takeIf { it <= MAX_WALK_DIRECT_M }?.let { st to it }
+            }
             if (board.isEmpty()) continue
-            for (a in board) {
-                val walkOrigen = dist(a.node, originLat, originLng)
-                val alightCandidates = route.stops.filter { it.nodeIndex > a.nodeIndex && dist(it.node, destLat, destLng) <= maxWalkM }
-                for (b in alightCandidates) {
-                    val walkDestino = dist(b.node, destLat, destLng)
-                    val score = walkOrigen + walkDestino
-                    if (score < bestScore) {
-                        bestScore = score
-                        val recorrido = recorridoEntre(route.nodes, a.nodeIndex, b.nodeIndex)
-                        best = buildDirectPlan(
-                            route.line, a.node, b.node, recorrido,
-                            walkOrigen, walkDestino, originLat, originLng, destLat, destLng
-                        )
+            val alight = route.stops.mapNotNull { st ->
+                dist(st.node, destLat, destLng).takeIf { it <= MAX_WALK_DIRECT_M }?.let { st to it }
+            }
+            for ((a, walkOrigen) in board) {
+                for ((b, walkDestino) in alight) {
+                    if (b.nodeIndex <= a.nodeIndex) continue
+                    val cost = costMin(walkOrigen + walkDestino, route.busM(a, b), 0)
+                    if (best == null || cost < best.cost) {
+                        best = Candidate(cost) {
+                            buildDirectPlan(
+                                route.line, a.node, b.node, recorridoEntre(route.nodes, a.nodeIndex, b.nodeIndex),
+                                walkOrigen, walkDestino, originLat, originLng, destLat, destLng
+                            )
+                        }
                     }
                 }
             }
@@ -190,9 +222,8 @@ class PlanTripUseCase @Inject constructor(
         routes: List<LineRoute>,
         originLat: Double, originLng: Double,
         destLat: Double, destLng: Double
-    ): TripPlan? {
-        var best: TripPlan? = null
-        var bestScore = Double.MAX_VALUE
+    ): Candidate? {
+        var best: Candidate? = null
 
         // Distancias origen/destino calculadas una sola vez por parada
         val boardByRoute = routes.associateWith { r ->
@@ -217,14 +248,19 @@ class PlanTripUseCase @Inject constructor(
                     for ((sb, walkDestino) in alightOptions) {
                         for (t in pairs) {
                             if (t.x.nodeIndex <= sa.nodeIndex || t.y.nodeIndex >= sb.nodeIndex) continue
-                            val score = walkOrigen + 1.5 * t.dist + walkDestino
-                            if (score < bestScore) {
-                                bestScore = score
-                                best = buildTransferPlan(
-                                    a, b, sa.node, t.x.node, t.y.node, sb.node, t.dist,
-                                    walkOrigen, walkDestino,
-                                    originLat, originLng, destLat, destLng
-                                )
+                            val cost = costMin(
+                                walkOrigen + t.dist + walkDestino,
+                                a.busM(sa, t.x) + b.busM(t.y, sb),
+                                1
+                            )
+                            if (best == null || cost < best.cost) {
+                                best = Candidate(cost) {
+                                    buildTransferPlan(
+                                        a, b, sa, t.x, t.y, sb, t.dist,
+                                        walkOrigen, walkDestino,
+                                        originLat, originLng, destLat, destLng
+                                    )
+                                }
                             }
                         }
                     }
@@ -236,13 +272,17 @@ class PlanTripUseCase @Inject constructor(
 
     private fun buildTransferPlan(
         a: LineRoute, b: LineRoute,
-        board: RouteNode, x: RouteNode, y: RouteNode, alight: RouteNode,
+        boardRef: StopRef, xRef: StopRef, yRef: StopRef, alightRef: StopRef,
         distTransbordo: Double,
         walkOrigen: Double, walkDestino: Double,
         originLat: Double, originLng: Double, destLat: Double, destLng: Double
     ): TripPlan {
-        val recorridoA = recorridoEntre(a.nodes, a.nodes.indexOf(board), a.nodes.indexOf(x))
-        val recorridoB = recorridoEntre(b.nodes, b.nodes.indexOf(y), b.nodes.indexOf(alight))
+        val board = boardRef.node
+        val x = xRef.node
+        val y = yRef.node
+        val alight = alightRef.node
+        val recorridoA = recorridoEntre(a.nodes, boardRef.nodeIndex, xRef.nodeIndex)
+        val recorridoB = recorridoEntre(b.nodes, yRef.nodeIndex, alightRef.nodeIndex)
         val pasos = listOf(
             TripStep(
                 tipo = TripStepType.CAMINAR,
