@@ -14,6 +14,7 @@ import com.mibusrioja.app.data.repository.AlertRepository
 import com.mibusrioja.app.domain.geo.BusTracker
 import com.mibusrioja.app.domain.geo.GeoUtils
 import com.mibusrioja.app.domain.geo.RouteProgress
+import com.mibusrioja.app.domain.model.watchesBus
 import com.mibusrioja.app.domain.usecase.GetBusPositionsUseCase
 import com.mibusrioja.app.domain.usecase.GetRouteUseCase
 import dagger.hilt.android.AndroidEntryPoint
@@ -179,6 +180,7 @@ class AlertForegroundService : Service() {
 
                 // Para cada colectivo: metros que le faltan hasta la parada (null = ya pasó / fuera de ruta)
                 val approaching = positions.mapIndexedNotNull { i, bus ->
+                    if (!watchesBus(alert.interno, bus.interno)) return@mapIndexedNotNull null
                     val remaining = if (route != null && located != null && stopIdx != null) {
                         located[i]
                             .filterNot { route.hasPassed(it, stopIdx) }

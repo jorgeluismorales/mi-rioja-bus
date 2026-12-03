@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,6 +65,7 @@ fun AlertsScreen(
     val lineNames by viewModel.lineNames.collectAsStateWithLifecycle()
     val selectedLine by viewModel.selectedLine.collectAsStateWithLifecycle()
     val stopsForLine by viewModel.stopsForLine.collectAsStateWithLifecycle()
+    val internosEnServicio by viewModel.internosEnServicio.collectAsStateWithLifecycle()
     val isCreating by viewModel.isCreating.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
 
@@ -189,10 +192,11 @@ fun AlertsScreen(
                 lineGroups = lineGroups,
                 selectedLine = selectedLine,
                 stopsForLine = stopsForLine,
+                internosEnServicio = internosEnServicio,
                 onDismiss = { viewModel.hideCreateDialog() },
                 onSelectLine = { line -> viewModel.selectLineForAlert(line) },
-                onConfirmAlert = { codParada, descParada, lat, lng, dist ->
-                    viewModel.createAlert(codParada, descParada, lat, lng, dist)
+                onConfirmAlert = { codParada, descParada, lat, lng, dist, interno ->
+                    viewModel.createAlert(codParada, descParada, lat, lng, dist, interno)
                 }
             )
         }
@@ -278,6 +282,27 @@ fun AlertCard(
                 )
             }
 
+            alert.interno?.let {
+                Row(
+                    modifier = Modifier.padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DirectionsBus,
+                        contentDescription = null,
+                        tint = if (alert.activa) RiojaOrange else TextMuted,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = "Solo el interno $it",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (alert.activa) TextSecondary else TextMuted
+                    )
+                }
+            }
+
             Spacer(modifier = Modifier.height(12.dp))
 
             // Fila inferior: Umbral de distancia + Switch
@@ -334,14 +359,19 @@ fun CreateAlertBottomSheet(
     lineGroups: List<LineGroup>,
     selectedLine: BusLine?,
     stopsForLine: List<RouteNode>,
+    internosEnServicio: List<String>,
     onDismiss: () -> Unit,
     onSelectLine: (BusLine) -> Unit,
-    onConfirmAlert: (codParada: String, paradaDesc: String, lat: Double, lng: Double, distanciaMetros: Int) -> Unit
+    onConfirmAlert: (codParada: String, paradaDesc: String, lat: Double, lng: Double, distanciaMetros: Int, interno: String?) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var currentStep by remember { mutableIntStateOf(1) }
     var selectedStop by remember { mutableStateOf<RouteNode?>(null) }
     var selectedDistance by remember { mutableIntStateOf(100) }
+    // Un interno elegido es de la línea elegida: si cambia la línea, se vuelve a elegir.
+    var soloUnInterno by remember(selectedLine?.codLinea) { mutableStateOf(false) }
+    var interno by remember(selectedLine?.codLinea) { mutableStateOf("") }
+    val internoElegido = interno.trim().takeIf { soloUnInterno && it.isNotEmpty() }
 
     // Helper para aplanar líneas de un grupo y sus subgrupos
     fun flattenLines(group: LineGroup): List<BusLine> {
@@ -641,7 +671,7 @@ fun CreateAlertBottomSheet(
                 }
 
                 // ── PASO 3: Distancia y Confirmación ────────────────────────────────────
-                3 -> {
+                3 -> Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     Text(
                         text = "Distancia de notificación",
                         style = MaterialTheme.typography.bodyMedium,
@@ -658,6 +688,16 @@ fun CreateAlertBottomSheet(
                     DistanceOptions(
                         selected = selectedDistance,
                         onSelect = { selectedDistance = it }
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    InternoOption(
+                        enabled = soloUnInterno,
+                        onEnabledChange = { soloUnInterno = it },
+                        interno = interno,
+                        onInternoChange = { interno = it },
+                        internosEnServicio = internosEnServicio
                     )
 
                     Spacer(modifier = Modifier.height(20.dp))
@@ -692,6 +732,11 @@ fun CreateAlertBottomSheet(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = RiojaOrangeLight
                             )
+                            Text(
+                                text = "Colectivo: ${internoElegido?.let { "interno $it" } ?: "cualquiera de la línea"}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextPrimary
+                            )
                         }
                     }
 
@@ -720,10 +765,12 @@ fun CreateAlertBottomSheet(
                                         stop.nombreParada ?: "Parada de colectivo",
                                         stop.lat,
                                         stop.lng,
-                                        selectedDistance
+                                        selectedDistance,
+                                        internoElegido
                                     )
                                 }
                             },
+                            enabled = !soloUnInterno || internoElegido != null,
                             modifier = Modifier.weight(2f),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = RiojaOrange)
@@ -798,6 +845,96 @@ private fun StepBadge(
             fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
             color = if (isCurrent) RiojaOrange else if (isDone) TextPrimary else TextMuted
         )
+    }
+}
+
+@Composable
+private fun InternoOption(
+    enabled: Boolean,
+    onEnabledChange: (Boolean) -> Unit,
+    interno: String,
+    onInternoChange: (String) -> Unit,
+    internosEnServicio: List<String>
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = SurfaceCard,
+        border = BorderStroke(1.dp, if (enabled) RiojaOrange else GlassBorder)
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Solo un interno",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = "Avisar solo cuando se acerque ese colectivo",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextMuted
+                    )
+                }
+                Switch(
+                    checked = enabled,
+                    onCheckedChange = onEnabledChange,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = RiojaOrange,
+                        uncheckedThumbColor = TextMuted,
+                        uncheckedTrackColor = SurfaceVariant,
+                        uncheckedBorderColor = DividerColor
+                    )
+                )
+            }
+
+            if (enabled) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = if (internosEnServicio.isEmpty()) {
+                        "No hay colectivos de esta línea circulando ahora. Escribí el número de interno."
+                    } else {
+                        "Circulando ahora:"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+                if (internosEnServicio.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(internosEnServicio) { opcion ->
+                            val isSelected = interno.trim().equals(opcion, ignoreCase = true)
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { onInternoChange(opcion) },
+                                label = { Text(opcion) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = RiojaOrange,
+                                    selectedLabelColor = Color.White,
+                                    containerColor = SurfaceVariant,
+                                    labelColor = TextSecondary
+                                ),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    borderColor = if (isSelected) RiojaOrange else DividerColor,
+                                    enabled = true,
+                                    selected = isSelected
+                                )
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                AppTextField(
+                    value = interno,
+                    onValueChange = { onInternoChange(it.take(10)) },
+                    placeholder = "Número de interno",
+                    leadingIcon = Icons.Default.DirectionsBus,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+            }
+        }
     }
 }
 
