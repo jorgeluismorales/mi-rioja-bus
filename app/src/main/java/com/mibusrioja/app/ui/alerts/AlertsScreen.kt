@@ -368,8 +368,9 @@ fun CreateAlertBottomSheet(
     var currentStep by remember { mutableIntStateOf(1) }
     var selectedStop by remember { mutableStateOf<RouteNode?>(null) }
     var selectedDistance by remember { mutableIntStateOf(100) }
-    var soloUnInterno by remember { mutableStateOf(false) }
-    var interno by remember { mutableStateOf("") }
+    // Un interno elegido es de la línea elegida: si cambia la línea, se vuelve a elegir.
+    var soloUnInterno by remember(selectedLine?.codLinea) { mutableStateOf(false) }
+    var interno by remember(selectedLine?.codLinea) { mutableStateOf("") }
     val internoElegido = interno.trim().takeIf { soloUnInterno && it.isNotEmpty() }
 
     // Helper para aplanar líneas de un grupo y sus subgrupos
