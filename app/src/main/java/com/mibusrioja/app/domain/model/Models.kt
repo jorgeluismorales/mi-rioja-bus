@@ -22,6 +22,11 @@ data class RouteNode(
     val nombreParada: String? = null
 )
 
+/** Nombre para mostrar: muchas paradas vienen sin nombre ("*") y solo tienen código. */
+val RouteNode.stopLabel: String?
+    get() = nombreParada?.trim()?.takeUnless { it.isEmpty() || it == "*" }
+        ?: codParada?.uppercase()
+
 // ── Buses en tiempo real ──────────────────────────────────────────────────────
 data class BusPosition(
     val lat: Double,
@@ -29,6 +34,7 @@ data class BusPosition(
     val orientacion: Float,
     val interno: String,
     val tieneRampa: Boolean,
+    /** Calculada sobre el recorrido: la API manda la misma parada para todos los colectivos. */
     val proximaParada: String? = null
 )
 

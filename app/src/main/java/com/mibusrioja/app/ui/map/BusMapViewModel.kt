@@ -8,6 +8,9 @@ import com.mibusrioja.app.domain.model.BusPosition
 import com.mibusrioja.app.domain.model.LineGroup
 import com.mibusrioja.app.domain.model.RouteNode
 import com.mibusrioja.app.domain.model.TiempoEstimado
+import com.mibusrioja.app.domain.model.stopLabel
+import com.mibusrioja.app.domain.geo.BusTracker
+import com.mibusrioja.app.domain.geo.RouteProgress
 import com.mibusrioja.app.domain.usecase.GetBusPositionsUseCase
 import com.mibusrioja.app.domain.usecase.GetConfigUseCase
 import com.mibusrioja.app.domain.usecase.GetLinesUseCase
@@ -171,7 +174,8 @@ class BusMapViewModel @Inject constructor(
                 onSuccess = { nodes ->
                     _routeNodes.value = nodes
                     _isLoading.value = false
-                    startPollingBuses(line.codLinea)
+                    val route = RouteProgress(nodes)
+                    startPollingBuses(line.codLinea, BusTracker(route), route)
                 },
                 onFailure = { e ->
                     _isLoading.value = false
@@ -184,13 +188,15 @@ class BusMapViewModel @Inject constructor(
     /**
      * Inicia el polling continuo de posiciones en tiempo real cada 15 segundos.
      */
-    private fun startPollingBuses(codLinea: String) {
+    private fun startPollingBuses(codLinea: String, tracker: BusTracker, route: RouteProgress) {
         cancelPolling()
         busPollingJob = viewModelScope.launch {
             try {
                 while (isActive) {
                     getBusPositionsUseCase(codLinea).fold(
-                        onSuccess = { positions ->
+                        onSuccess = { raw ->
+                            tracker.retainBuses(raw.map { it.interno }.toSet())
+                            val positions = raw.map { it.withNextStop(tracker, route) }
                             _busPositions.value = positions
                             _lastBusUpdateMillis.value = System.currentTimeMillis()
                             _selectedBus.value = _selectedBus.value
@@ -263,6 +269,14 @@ class BusMapViewModel @Inject constructor(
      */
     fun clearError() {
         _error.value = null
+    }
+
+    /** Si el colectivo está donde el recorrido pasa dos veces y no se sabe en cuál, sin dato. */
+    private fun BusPosition.withNextStop(tracker: BusTracker, route: RouteProgress): BusPosition {
+        val stops = tracker.locate(interno, lat, lng, orientacion.toDouble())
+            .map { route.nextStop(it) }
+            .distinct()
+        return copy(proximaParada = stops.singleOrNull()?.stopLabel)
     }
 
     private fun cancelPolling() {
