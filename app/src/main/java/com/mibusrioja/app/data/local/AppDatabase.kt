@@ -16,7 +16,8 @@ data class AlertEntity(
     val lngParada: Double,
     val activa: Boolean = true,
     val createdAt: Long = System.currentTimeMillis(),
-    val isTransbordo: Boolean = false   // true si fue auto-creada por planificador
+    val isTransbordo: Boolean = false,  // true si fue auto-creada por planificador
+    val interno: String? = null         // null = cualquier colectivo de la línea
 )
 
 // ── DAO ───────────────────────────────────────────────────────────────────────
@@ -47,7 +48,8 @@ interface AlertDao {
     suspend fun setDistance(id: Long, distanciaMetros: Int)
 
     // Si hay varias para la misma parada, prioriza la activa: así no se reactiva una pausada duplicada.
-    @Query("SELECT * FROM alerts WHERE codLinea = :codLinea AND codParada = :codParada ORDER BY activa DESC LIMIT 1")
+    // Las de un interno puntual no cuentan: el planificador avisa por cualquier colectivo.
+    @Query("SELECT * FROM alerts WHERE codLinea = :codLinea AND codParada = :codParada AND interno IS NULL ORDER BY activa DESC LIMIT 1")
     suspend fun findByLineAndStop(codLinea: String, codParada: String): AlertEntity?
 }
 
@@ -98,7 +100,7 @@ interface FrequentDestinationDao {
 // ── Database ──────────────────────────────────────────────────────────────────
 @Database(
     entities = [AlertEntity::class, FrequentDestinationEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -121,5 +123,11 @@ val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
             )
             """.trimIndent()
         )
+    }
+}
+
+val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE alerts ADD COLUMN interno TEXT")
     }
 }

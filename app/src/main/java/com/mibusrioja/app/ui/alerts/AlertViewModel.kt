@@ -10,6 +10,7 @@ import com.mibusrioja.app.domain.model.RouteNode
 import com.mibusrioja.app.domain.usecase.CreateAlertUseCase
 import com.mibusrioja.app.domain.usecase.DeleteAlertUseCase
 import com.mibusrioja.app.domain.usecase.GetAlertsUseCase
+import com.mibusrioja.app.domain.usecase.GetBusPositionsUseCase
 import com.mibusrioja.app.domain.usecase.GetLinesUseCase
 import com.mibusrioja.app.domain.usecase.GetRouteUseCase
 import com.mibusrioja.app.domain.usecase.ToggleAlertUseCase
@@ -33,6 +34,7 @@ class AlertViewModel @Inject constructor(
     private val updateAlertDistanceUseCase: UpdateAlertDistanceUseCase,
     private val getLinesUseCase: GetLinesUseCase,
     private val getRouteUseCase: GetRouteUseCase,
+    private val getBusPositionsUseCase: GetBusPositionsUseCase,
     private val geofenceManager: GeofenceManager
 ) : ViewModel() {
 
@@ -60,6 +62,10 @@ class AlertViewModel @Inject constructor(
     private val _stopsForLine = MutableStateFlow<List<RouteNode>>(emptyList())
     val stopsForLine: StateFlow<List<RouteNode>> = _stopsForLine.asStateFlow()
 
+    /** Internos de la línea elegida que están circulando ahora, para elegir uno en la alerta. */
+    private val _internosEnServicio = MutableStateFlow<List<String>>(emptyList())
+    val internosEnServicio: StateFlow<List<String>> = _internosEnServicio.asStateFlow()
+
     private val _isCreating = MutableStateFlow(false)
     val isCreating: StateFlow<Boolean> = _isCreating.asStateFlow()
 
@@ -81,6 +87,16 @@ class AlertViewModel @Inject constructor(
     fun selectLineForAlert(line: BusLine) {
         _selectedLine.value = line
         _stopsForLine.value = emptyList()
+        _internosEnServicio.value = emptyList()
+        viewModelScope.launch {
+            getBusPositionsUseCase(line.codLinea).onSuccess { positions ->
+                if (_selectedLine.value != line) return@onSuccess
+                _internosEnServicio.value = positions.map { it.interno.trim() }
+                    .filter { it.isNotEmpty() }
+                    .distinct()
+                    .sortedWith(compareBy<String> { it.toIntOrNull() ?: Int.MAX_VALUE }.thenBy { it })
+            }
+        }
         viewModelScope.launch {
             getRouteUseCase(line.codLinea)
                 .onSuccess { nodes ->
@@ -97,7 +113,8 @@ class AlertViewModel @Inject constructor(
         paradaDesc: String,
         lat: Double,
         lng: Double,
-        distanciaMetros: Int
+        distanciaMetros: Int,
+        interno: String?
     ) {
         val line = _selectedLine.value ?: run {
             _error.value = "No se ha seleccionado ninguna línea"
@@ -115,7 +132,8 @@ class AlertViewModel @Inject constructor(
                     latParada = lat,
                     lngParada = lng,
                     activa = true,
-                    isTransbordo = false
+                    isTransbordo = false,
+                    interno = interno?.trim()?.takeIf { it.isNotEmpty() }
                 )
                 createAlertUseCase(alert)
                 if (!geofenceManager.startMonitoring()) {
@@ -169,6 +187,7 @@ class AlertViewModel @Inject constructor(
         _isCreating.value = false
         _selectedLine.value = null
         _stopsForLine.value = emptyList()
+        _internosEnServicio.value = emptyList()
     }
 
     fun clearError() {

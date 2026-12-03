@@ -47,7 +47,8 @@ fun AlertEntity.toDomain() = Alert(
     latParada = latParada,
     lngParada = lngParada,
     activa = activa,
-    isTransbordo = isTransbordo
+    isTransbordo = isTransbordo,
+    interno = interno
 )
 
 fun Alert.toEntity() = AlertEntity(
@@ -60,5 +61,6 @@ fun Alert.toEntity() = AlertEntity(
     latParada = latParada,
     lngParada = lngParada,
     activa = activa,
-    isTransbordo = isTransbordo
+    isTransbordo = isTransbordo,
+    interno = interno
 )

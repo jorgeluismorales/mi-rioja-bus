@@ -87,8 +87,14 @@ data class Alert(
     val latParada: Double,
     val lngParada: Double,
     val activa: Boolean = true,
-    val isTransbordo: Boolean = false
+    val isTransbordo: Boolean = false,
+    /** Si no es null, la alerta solo avisa por ese colectivo. */
+    val interno: String? = null
 )
+
+/** True si una alerta con [alertInterno] (null = cualquiera) avisa por el colectivo [busInterno]. */
+fun watchesBus(alertInterno: String?, busInterno: String): Boolean =
+    alertInterno == null || alertInterno.trim().equals(busInterno.trim(), ignoreCase = true)
 
 // ── Planificador ──────────────────────────────────────────────────────────────
 class NoRouteException(message: String) : Exception(message)
@@ -157,15 +163,19 @@ fun TripPlan.alertTargets(): List<Pair<BusLine, RouteNode>> =
 /** Distancia de aviso de las alertas activas del viaje, por índice del paso al que corresponden. */
 fun TripPlan.activeAlertMetersByStep(alerts: List<Alert>): Map<Int, Int> =
     alertTargetsByStep().mapNotNull { t ->
-        alerts.firstOrNull { it.activa && it.codLinea == t.line.codLinea && it.codParada == t.stop.codParada }
+        alerts.firstOrNull { it.coversTripStop(t.line, t.stop) }
             ?.let { t.stepIndex to it.distanciaMetros }
     }.toMap()
+
+/** Una alerta de un interno puntual no cubre el viaje: el planificador espera cualquier colectivo. */
+private fun Alert.coversTripStop(line: BusLine, stop: RouteNode) =
+    activa && interno == null && codLinea == line.codLinea && codParada == stop.codParada
 
 /** True si cada parada con alerta del viaje tiene hoy una alerta activa. */
 fun TripPlan.hasActiveAlerts(alerts: List<Alert>): Boolean {
     val targets = alertTargets()
     return targets.isNotEmpty() && targets.all { (line, stop) ->
-        alerts.any { it.activa && it.codLinea == line.codLinea && it.codParada == stop.codParada }
+        alerts.any { it.coversTripStop(line, stop) }
     }
 }
 

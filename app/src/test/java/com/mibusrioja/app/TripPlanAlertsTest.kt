@@ -9,6 +9,7 @@ import com.mibusrioja.app.domain.model.TripStepType
 import com.mibusrioja.app.domain.model.activeAlertMetersByStep
 import com.mibusrioja.app.domain.model.alertTargets
 import com.mibusrioja.app.domain.model.hasActiveAlerts
+import com.mibusrioja.app.domain.model.watchesBus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -102,5 +103,21 @@ class TripPlanAlertsTest {
             mapOf(1 to 200, 2 to 100),
             conTransbordo.activeAlertMetersByStep(listOf(editada, alerta(linea22, bajada)))
         )
+    }
+
+    @Test
+    fun `una alerta de un interno puntual no cuenta como alerta del viaje`() {
+        val soloInterno22 = alerta(linea11, bajada).copy(interno = "22")
+        assertFalse(directo.hasActiveAlerts(listOf(soloInterno22)))
+        assertEquals(emptyMap<Int, Int>(), directo.activeAlertMetersByStep(listOf(soloInterno22)))
+    }
+
+    @Test
+    fun `una alerta sin interno avisa por cualquier colectivo y una con interno solo por ese`() {
+        assertTrue(watchesBus(null, "47"))
+        assertTrue(watchesBus("22", "22"))
+        assertTrue(watchesBus(" 22", "22 "))
+        assertFalse(watchesBus("22", "47"))
+        assertFalse(watchesBus("2", "22"))
     }
 }
