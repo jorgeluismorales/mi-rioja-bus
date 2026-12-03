@@ -93,8 +93,7 @@ class GetBusPositionsUseCase @Inject constructor(private val repo: BusRepository
                         lng = pos.longitud,
                         orientacion = pos.orientacion,
                         interno = pos.interno,
-                        tieneRampa = pos.vehiculoRampa,
-                        proximaParada = pos.proximaParada
+                        tieneRampa = pos.vehiculoRampa
                     )
                 }
         }

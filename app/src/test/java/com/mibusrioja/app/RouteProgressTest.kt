@@ -3,6 +3,7 @@ package com.mibusrioja.app
 import com.mibusrioja.app.data.api.model.RutaLineaResponse
 import com.mibusrioja.app.domain.geo.RouteProgress
 import com.mibusrioja.app.domain.model.RouteNode
+import com.mibusrioja.app.domain.model.stopLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -108,5 +109,38 @@ class RouteProgressTest {
         assertFalse(route11.hasPassed(meters, p005))
         val remaining = route11.metersToStop(meters, p005)!!
         assertTrue("remaining=$remaining", remaining in 85.0..95.0)
+    }
+
+    private fun between(a: Int, b: Int) =
+        RouteNode((nodes[a].lat + nodes[b].lat) / 2, (nodes[a].lng + nodes[b].lng) / 2, false)
+
+    @Test
+    fun `next stop is the first stop ahead of the bus`() {
+        val bus = between(104, 105)
+        val meters = route.locate(bus.lat, bus.lng, 262.0)!!
+        assertEquals(stop, route.nextStop(meters))
+    }
+
+    @Test
+    fun `bus stopped at a stop shows that stop`() {
+        val meters = route.locate(stop.lat, stop.lng, 262.0)!!
+        assertEquals(stop, route.nextStop(meters))
+    }
+
+    @Test
+    fun `next stop changes once the bus passes the stop`() {
+        val bus = between(105, 106)
+        val meters = route.locate(bus.lat, bus.lng, 262.0)!!
+        assertEquals(nodes[106], route.nextStop(meters))
+    }
+
+    @Test
+    fun `after the last stop of a loop the next stop is the first one`() =
+        assertEquals(nodes.first { it.esParada }, route.nextStop(route.totalMeters))
+
+    @Test
+    fun `unnamed stops are labelled with their code`() {
+        assertEquals("P003-TNS", RouteNode(0.0, 0.0, true, "p003-tns", "*").stopLabel)
+        assertEquals("P005 Islas", RouteNode(0.0, 0.0, true, "p004-tns", "P005 Islas").stopLabel)
     }
 }

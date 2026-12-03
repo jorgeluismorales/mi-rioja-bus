@@ -142,6 +142,17 @@ class RouteProgress(private val nodes: List<RouteNode>) {
         }
     }
 
+    /**
+     * Próxima parada del colectivo (a [busMeters] del inicio): la primera que todavía no pasó,
+     * o en la que está detenido. Al final de un circuito, la primera de la vuelta siguiente.
+     */
+    fun nextStop(busMeters: Double): RouteNode? {
+        val ahead = nodes.indices.firstOrNull {
+            nodes[it].esParada && cumulative[it] >= busMeters - AT_STOP_TOLERANCE_M
+        } ?: nodes.indices.firstOrNull { isLoop && nodes[it].esParada }
+        return ahead?.let { nodes[it] }
+    }
+
     /** `true` si el colectivo ya pasó la parada en esta vuelta. */
     fun hasPassed(busMeters: Double, stopIndex: Int): Boolean =
         busMeters > cumulative[stopIndex] + AT_STOP_TOLERANCE_M

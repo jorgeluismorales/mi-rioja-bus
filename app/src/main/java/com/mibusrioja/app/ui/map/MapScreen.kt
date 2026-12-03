@@ -1174,14 +1174,6 @@ private fun BusDetailSheet(
                 modifier = Modifier.weight(1f)
             )
         }
-
-        Spacer(modifier = Modifier.height(Dimens.lg))
-
-        Text(
-            text = "La API de Red Bus no publica patente ni ETA por colectivo.",
-            color = TextMuted,
-            style = MaterialTheme.typography.bodySmall
-        )
     }
 }
 
