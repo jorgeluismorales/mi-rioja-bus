@@ -132,15 +132,7 @@ class GetPuntosVentaUseCase @Inject constructor(private val repo: BusRepository)
                     lat = p.latitud,
                     lng = p.longitud,
                     tipo = tipo,
-                    descripcionTipo = when (p.tipo) {
-                        1 -> "Venta de tarjetas comunes"
-                        2 -> "Venta de tarjetas comunes y abonos varios"
-                        3 -> "Abonos especiales"
-                        4 -> "ATM"
-                        5 -> "Punto de venta general"
-                        6 -> "Recarga de tarjetas Metropolitana e Independencia"
-                        else -> "Punto de venta"
-                    }
+                    codigoTipo = p.tipo
                 )
             }
         }
@@ -152,7 +144,7 @@ class CheckBalanceUseCase @Inject constructor(private val repo: BusRepository) {
             SaldoRequest(verificacionCaptcha = captcha, nroExternoTarjeta = nroTarjeta)
         ).mapCatching { r ->
             if (r.error != 0) {
-                throw SaldoException(r.error, mensajeParaError(r.error, r.mensaje))
+                throw SaldoException(r.error, r.mensaje)
             }
             val principal = r.saldos?.firstOrNull()
             Saldo(
@@ -165,14 +157,6 @@ class CheckBalanceUseCase @Inject constructor(private val repo: BusRepository) {
             )
         }
 
-    private fun mensajeParaError(code: Int, mensaje: String?): String = when (code) {
-        1 -> "El código de seguridad no es correcto. Probá de nuevo."
-        2 -> "El número de tarjeta ingresado no es válido"
-        3 -> "No se pudo realizar la operación"
-        4 -> "No se pudo consultar el servicio"
-        5 -> "Esta tarjeta no permite el cálculo de saldo en línea"
-        else -> mensaje ?: "Error de conexión"
-    }
 
     /**
      * Convierte el value del saldo a Double. El servicio real devuelve strings como

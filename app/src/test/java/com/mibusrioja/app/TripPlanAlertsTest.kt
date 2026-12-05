@@ -25,18 +25,18 @@ class TripPlanAlertsTest {
 
     private val directo = TripPlan(
         listOf(
-            TripStep(TripStepType.CAMINAR, instruccion = "Caminá"),
-            TripStep(TripStepType.TOMAR_COLECTIVO, linea11, subida, bajada, "Tomá la 11"),
-            TripStep(TripStepType.LLEGAR, instruccion = "Llegaste")
+            TripStep(TripStepType.CAMINAR),
+            TripStep(TripStepType.TOMAR_COLECTIVO, linea11, subida, bajada),
+            TripStep(TripStepType.LLEGAR)
         )
     )
 
     private val conTransbordo = TripPlan(
         listOf(
-            TripStep(TripStepType.TOMAR_COLECTIVO, linea11, subida, transbordo, "Tomá la 11"),
-            TripStep(TripStepType.TRANSBORDO, linea22, transbordo, transbordo, "Transbordo"),
-            TripStep(TripStepType.TOMAR_COLECTIVO, linea22, transbordo, bajada, "Tomá la 22"),
-            TripStep(TripStepType.LLEGAR, instruccion = "Llegaste")
+            TripStep(TripStepType.TOMAR_COLECTIVO, linea11, subida, transbordo),
+            TripStep(TripStepType.TRANSBORDO, linea22, transbordo, transbordo),
+            TripStep(TripStepType.TOMAR_COLECTIVO, linea22, transbordo, bajada),
+            TripStep(TripStepType.LLEGAR)
         )
     )
 
@@ -86,7 +86,7 @@ class TripPlanAlertsTest {
     @Test
     fun `un viaje sin paradas con codigo no figura con alertas`() {
         val sinCodigo = TripPlan(
-            listOf(TripStep(TripStepType.TOMAR_COLECTIVO, linea11, subida, bajada.copy(codParada = null), "Tomá la 11"))
+            listOf(TripStep(TripStepType.TOMAR_COLECTIVO, linea11, subida, bajada.copy(codParada = null)))
         )
         assertFalse(sinCodigo.hasActiveAlerts(listOf(alerta(linea11, bajada))))
     }

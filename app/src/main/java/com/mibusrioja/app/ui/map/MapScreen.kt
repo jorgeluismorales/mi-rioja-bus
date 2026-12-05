@@ -1,5 +1,8 @@
 package com.mibusrioja.app.ui.map
 
+import com.mibusrioja.app.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.graphics.drawable.Drawable
 import android.content.pm.PackageManager
@@ -242,7 +245,7 @@ fun MapScreen(
         error?.let { msg ->
             snackbarHostState.showSnackbar(
                 message = msg,
-                actionLabel = "Cerrar",
+                actionLabel = context.getString(R.string.close),
                 duration = SnackbarDuration.Short
             )
             viewModel.clearError()
@@ -350,7 +353,7 @@ fun MapScreen(
                                     setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                                     icon = stopIconDrawable
                                     title = stopNode.nombreParada?.ifBlank { null }
-                                        ?: "Parada #${stopNode.codParada ?: ""}"
+                                        ?: context.getString(R.string.map_stop_number, stopNode.codParada.orEmpty())
                                     setOnMarkerClickListener { _, _ ->
                                         viewModel.selectStop(stopNode)
                                         true
@@ -460,7 +463,7 @@ fun MapScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Filtros",
+                            text = stringResource(R.string.map_filters),
                             color = TextPrimary,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold
@@ -486,7 +489,7 @@ fun MapScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Línea ${selectedLine?.descripcion ?: ""}",
+                                text = stringResource(R.string.line_with_code, selectedLine?.descripcion.orEmpty()),
                                 color = TextPrimary,
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
@@ -504,9 +507,9 @@ fun MapScreen(
                 val hasBuses = visibleBuses.isNotEmpty()
                 val accent = if (hasBuses) SuccessGreen else TextMuted
                 val label = when {
-                    hasBuses -> "${visibleBuses.size} ${if (visibleBuses.size == 1) "colectivo activo" else "colectivos activos"}"
-                    onlyRampa -> "Sin colectivos con rampa en circulación"
-                    else -> "Sin colectivos en circulación"
+                    hasBuses -> pluralStringResource(R.plurals.map_active_buses, visibleBuses.size, visibleBuses.size)
+                    onlyRampa -> stringResource(R.string.map_no_ramp_buses)
+                    else -> stringResource(R.string.map_no_buses)
                 }
                 Surface(
                     shape = RoundedCornerShape(16.dp),
@@ -565,14 +568,14 @@ fun MapScreen(
                         Spacer(modifier = Modifier.width(14.dp))
                         Column {
                             Text(
-                                text = "Tocá Filtros y elegí una línea para ver su recorrido",
+                                text = stringResource(R.string.map_empty_title),
                                 color = TextPrimary,
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Vas a ver la ruta, las paradas y los colectivos activos en tiempo real.",
+                                text = stringResource(R.string.map_empty_message),
                                 color = TextSecondary,
                                 style = MaterialTheme.typography.bodySmall
                             )
@@ -620,7 +623,7 @@ fun MapScreen(
             ) {
                 Icon(
                     imageVector = Icons.Default.MyLocation,
-                    contentDescription = "Mi ubicación"
+                    contentDescription = stringResource(R.string.my_location)
                 )
             }
 
@@ -648,7 +651,9 @@ fun MapScreen(
                             modifier = Modifier.size(26.dp)
                         )
                         Text(
-                            text = if (selectedLine != null) "Cargando recorrido..." else "Cargando datos...",
+                            text = stringResource(
+                                if (selectedLine != null) R.string.map_loading_route else R.string.map_loading_data
+                            ),
                             color = TextPrimary,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium
@@ -733,18 +738,19 @@ private fun StopArrivalBottomSheetContent(
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stop.nombreParada?.ifBlank { "Parada" }
-                        ?: "Parada #${stop.codParada ?: ""}",
+                    text = stop.nombreParada?.ifBlank { stringResource(R.string.map_stop) }
+                        ?: stringResource(R.string.map_stop_number, stop.codParada.orEmpty()),
                     color = TextPrimary,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                val stopNumberLabel = stringResource(R.string.map_stop_number, stop.codParada.orEmpty())
                 Text(
                     text = buildString {
                         if (!stop.codParada.isNullOrBlank()) {
-                            append("Parada N° ${stop.codParada}")
+                            append(stopNumberLabel)
                         }
                         if (selectedLine != null) {
                             if (isNotEmpty()) append(" • ")
@@ -758,7 +764,7 @@ private fun StopArrivalBottomSheetContent(
             IconButton(onClick = onDismiss) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "Cerrar",
+                    contentDescription = stringResource(R.string.close),
                     tint = TextMuted
                 )
             }
@@ -770,7 +776,7 @@ private fun StopArrivalBottomSheetContent(
 
         // Sección de tiempos estimados
         Text(
-            text = "Próximos arribos",
+            text = stringResource(R.string.map_next_arrivals),
             color = TextSecondary,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold
@@ -794,7 +800,7 @@ private fun StopArrivalBottomSheetContent(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "Consultando cuándo viene...",
+                            text = stringResource(R.string.map_checking_arrivals),
                             color = TextMuted,
                             style = MaterialTheme.typography.bodyMedium
                         )
@@ -820,14 +826,14 @@ private fun StopArrivalBottomSheetContent(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Sin arribos próximos confirmados",
+                            text = stringResource(R.string.map_no_arrivals),
                             color = TextPrimary,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Los colectivos de esta línea aún no registran arribo próximo hacia esta parada.",
+                            text = stringResource(R.string.map_no_arrivals_detail),
                             color = TextMuted,
                             style = MaterialTheme.typography.bodySmall,
                             textAlign = TextAlign.Center
@@ -864,13 +870,17 @@ private fun StopArrivalBottomSheetContent(
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = if (!tiempo.interno.isNullOrBlank()) "Interno ${tiempo.interno}" else "Colectivo en camino",
+                                        text = if (!tiempo.interno.isNullOrBlank()) {
+                                            stringResource(R.string.map_bus_number, tiempo.interno)
+                                        } else {
+                                            stringResource(R.string.map_bus_on_way)
+                                        },
                                         color = TextPrimary,
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     Text(
-                                        text = "Arribo estimado",
+                                        text = stringResource(R.string.map_estimated_arrival),
                                         color = TextMuted,
                                         style = MaterialTheme.typography.bodySmall
                                     )
@@ -881,7 +891,7 @@ private fun StopArrivalBottomSheetContent(
                                     border = BorderStroke(1.dp, RiojaOrange.copy(alpha = 0.4f))
                                 ) {
                                     Text(
-                                        text = tiempo.formatearTiempo(),
+                                        text = arrivalTimeText(tiempo),
                                         color = RiojaOrangeLight,
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Bold,
@@ -910,7 +920,7 @@ private fun StopArrivalBottomSheetContent(
                 .height(48.dp)
         ) {
             Text(
-                text = "Cerrar",
+                text = stringResource(R.string.close),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -940,7 +950,7 @@ private fun FiltersSheet(
 
     AppBottomSheet(onDismissRequest = onDismiss) {
         Text(
-            text = "Filtros",
+            text = stringResource(R.string.map_filters),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = TextPrimary
@@ -948,7 +958,7 @@ private fun FiltersSheet(
 
         Spacer(modifier = Modifier.height(Dimens.lg))
 
-        SectionTitle(text = "Grupo")
+        SectionTitle(text = stringResource(R.string.map_group))
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(Dimens.sm),
             modifier = Modifier.fillMaxWidth()
@@ -977,7 +987,7 @@ private fun FiltersSheet(
 
         Spacer(modifier = Modifier.height(Dimens.lg))
 
-        SectionTitle(text = "Línea")
+        SectionTitle(text = stringResource(R.string.map_line))
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1015,7 +1025,7 @@ private fun FiltersSheet(
                             )
                         }
                         Text(
-                            text = line.descripcion.ifBlank { "Línea ${line.codLinea}" },
+                            text = line.descripcion.ifBlank { stringResource(R.string.line_with_code, line.codLinea) },
                             color = TextPrimary,
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
@@ -1028,19 +1038,19 @@ private fun FiltersSheet(
 
         Spacer(modifier = Modifier.height(Dimens.lg))
 
-        SectionTitle(text = "Opciones")
+        SectionTitle(text = stringResource(R.string.map_options))
 
         FilterSwitchRow(
-            label = "Mostrar paradas",
+            label = stringResource(R.string.map_show_stops),
             checked = showStops,
             onCheckedChange = onShowStopsChange
         )
         Spacer(modifier = Modifier.height(Dimens.sm))
         FilterSwitchRow(
-            label = "Solo colectivos con rampa",
+            label = stringResource(R.string.map_only_ramp),
             checked = onlyRampa,
             onCheckedChange = onOnlyRampaChange,
-            supporting = "En el mapa se ven en azul con insignia de accesibilidad"
+            supporting = stringResource(R.string.map_only_ramp_hint)
         )
     }
 }
@@ -1123,13 +1133,13 @@ private fun BusDetailSheet(
             }
             Column {
                 Text(
-                    text = "Interno ${bus.interno}",
+                    text = stringResource(R.string.map_bus_number, bus.interno),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary
                 )
                 Text(
-                    text = "Línea ${selectedLine?.descripcion ?: ""}",
+                    text = stringResource(R.string.line_with_code, selectedLine?.descripcion.orEmpty()),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary
                 )
@@ -1140,36 +1150,36 @@ private fun BusDetailSheet(
 
         val elapsedSec = lastBusUpdateMillis?.let { ((nowMillis - it) / 1000).coerceAtLeast(0) }
         val updatedText = when {
-            elapsedSec == null -> "Sin dato"
-            elapsedSec < 60 -> "hace ${elapsedSec}s"
-            else -> "hace ${elapsedSec / 60} min"
+            elapsedSec == null -> stringResource(R.string.no_data)
+            elapsedSec < 60 -> stringResource(R.string.map_updated_seconds, elapsedSec.toInt())
+            else -> stringResource(R.string.map_updated_minutes, (elapsedSec / 60).toInt())
         }
         val heading = bus.orientacion.toInt()
-        val cardinal = listOf("N", "NE", "E", "SE", "S", "SO", "O", "NO")[
+        val cardinal = stringResource(R.string.map_cardinals).split(",")[
             ((heading + 22) / 45) % 8
         ]
 
         Row(horizontalArrangement = Arrangement.spacedBy(Dimens.md)) {
             BusInfoTile(
-                label = "Próxima parada",
-                value = bus.proximaParada?.takeIf { it.isNotBlank() } ?: "Sin dato",
+                label = stringResource(R.string.map_next_stop),
+                value = bus.proximaParada?.takeIf { it.isNotBlank() } ?: stringResource(R.string.no_data),
                 modifier = Modifier.weight(1f)
             )
             BusInfoTile(
-                label = "Accesibilidad",
-                value = if (bus.tieneRampa) "Con rampa" else "Sin rampa",
+                label = stringResource(R.string.map_accessibility),
+                value = stringResource(if (bus.tieneRampa) R.string.map_with_ramp else R.string.map_without_ramp),
                 modifier = Modifier.weight(1f)
             )
         }
         Spacer(modifier = Modifier.height(Dimens.md))
         Row(horizontalArrangement = Arrangement.spacedBy(Dimens.md)) {
             BusInfoTile(
-                label = "Rumbo",
+                label = stringResource(R.string.map_heading),
                 value = "$cardinal ${heading}°",
                 modifier = Modifier.weight(1f)
             )
             BusInfoTile(
-                label = "Actualizado",
+                label = stringResource(R.string.map_updated),
                 value = updatedText,
                 modifier = Modifier.weight(1f)
             )
@@ -1226,6 +1236,17 @@ internal fun createTileSource(url: String?): ITileSource {
 /**
  * Función de extensión para extraer recursivamente todas las líneas de un LineGroup.
  */
+@Composable
+private fun arrivalTimeText(tiempo: TiempoEstimado): String {
+    val segundos = tiempo.segundosFaltantes
+    val minutos = tiempo.minutosFaltantes
+    return when {
+        segundos == null || minutos == null -> stringResource(R.string.arrival_no_data)
+        segundos <= 60 -> stringResource(R.string.arrival_less_than_minute)
+        else -> pluralStringResource(R.plurals.arrival_minutes, minutos, minutos)
+    }
+}
+
 private fun LineGroup.extractAllLines(): List<BusLine> {
     val result = mutableListOf<BusLine>()
     result.addAll(lineas)

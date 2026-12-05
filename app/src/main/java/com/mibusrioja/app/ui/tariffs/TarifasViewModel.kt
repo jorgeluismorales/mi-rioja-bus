@@ -1,5 +1,8 @@
 package com.mibusrioja.app.ui.tariffs
 
+import com.mibusrioja.app.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mibusrioja.app.domain.model.TarifaItem
@@ -18,6 +21,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class TarifasViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val getConfigUseCase: GetConfigUseCase
 ) : ViewModel() {
 
@@ -48,7 +52,7 @@ class TarifasViewModel @Inject constructor(
                     _isLoading.value = false
                 }
                 .onFailure { throwable ->
-                    _error.value = throwable.localizedMessage ?: "Error al cargar las tarifas vigentes"
+                    _error.value = throwable.localizedMessage ?: context.getString(R.string.tariffs_error)
                     _isLoading.value = false
                 }
         }

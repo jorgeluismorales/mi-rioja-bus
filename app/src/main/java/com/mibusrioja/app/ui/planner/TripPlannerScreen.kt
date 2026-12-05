@@ -1,5 +1,8 @@
 package com.mibusrioja.app.ui.planner
 
+import com.mibusrioja.app.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -174,7 +177,7 @@ fun TripPlannerScreen(
     LaunchedEffect(Unit) {
         viewModel.alertsActivated.collect { count ->
             snackbarHostState.showSnackbar(
-                message = "Se activaron $count ${if (count == 1) "alerta" else "alertas"} de proximidad para este viaje"
+                message = context.resources.getQuantityString(R.plurals.planner_alerts_activated, count, count)
             )
         }
     }
@@ -206,8 +209,8 @@ fun TripPlannerScreen(
                 // Título de la pantalla
                 item {
                     ScreenHeader(
-                        title = "Planificador de Viaje",
-                        subtitle = "Encontrá el mejor recorrido en colectivo"
+                        title = stringResource(R.string.planner_title),
+                        subtitle = stringResource(R.string.planner_subtitle)
                     )
                 }
 
@@ -241,7 +244,9 @@ fun TripPlannerScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = if (originIsGps) "Cerca de vos" else "Punto de partida elegido",
+                                    text = stringResource(
+                                        if (originIsGps) R.string.planner_near_you else R.string.planner_chosen_origin
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSecondary
                                 )
@@ -249,7 +254,7 @@ fun TripPlannerScreen(
                             IconButton(onClick = { showOriginSheet = true }) {
                                 Icon(
                                     imageVector = Icons.Outlined.Edit,
-                                    contentDescription = "Cambiar punto de partida",
+                                    contentDescription = stringResource(R.string.planner_change_origin),
                                     tint = TextSecondary
                                 )
                             }
@@ -263,14 +268,14 @@ fun TripPlannerScreen(
                         AppTextField(
                             value = destDescription,
                             onValueChange = { viewModel.onDestinationTextChanged(it) },
-                            placeholder = "¿A dónde querés ir en La Rioja?",
+                            placeholder = stringResource(R.string.planner_where_to),
                             leadingIcon = Icons.Outlined.Search,
                             trailingIcon = if (destDescription.isNotBlank()) {
                                 {
                                     IconButton(onClick = { viewModel.onDestinationTextChanged("") }) {
                                         Icon(
                                             imageVector = Icons.Default.Close,
-                                            contentDescription = "Limpiar",
+                                            contentDescription = stringResource(R.string.clear),
                                             tint = TextMuted,
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -352,11 +357,11 @@ fun TripPlannerScreen(
 
                         Spacer(modifier = Modifier.height(Dimens.lg))
 
-                        SectionTitle(text = "Tus destinos frecuentes")
+                        SectionTitle(text = stringResource(R.string.planner_frequent))
 
                         if (frequentDestinations.isEmpty()) {
                             Text(
-                                text = "Acá van a aparecer los lugares a los que viajás seguido.",
+                                text = stringResource(R.string.planner_frequent_empty),
                                 color = TextMuted,
                                 style = MaterialTheme.typography.bodySmall
                             )
@@ -375,7 +380,7 @@ fun TripPlannerScreen(
                         Spacer(modifier = Modifier.height(Dimens.lg))
 
                         PrimaryButton(
-                            text = "Buscar recorrido",
+                            text = stringResource(R.string.planner_search_route),
                             onClick = { viewModel.planTrip() },
                             enabled = destLocation != null,
                             loading = isLoading,
@@ -407,12 +412,12 @@ fun TripPlannerScreen(
                     item {
                         if (tripAlertsActive && hasLocationPermission) {
                             StatusPill(
-                                text = "Alertas de proximidad activadas para este viaje",
+                                text = stringResource(R.string.planner_alerts_on),
                                 color = SuccessGreen
                             )
                         } else {
                             SecondaryButton(
-                                text = "Activar alertas de este viaje",
+                                text = stringResource(R.string.planner_enable_alerts),
                                 onClick = {
                                     if (hasLocationPermission(context)) {
                                         viewModel.activateTripAlerts()
@@ -535,13 +540,13 @@ private fun FrequentDestinationRow(
                 )
             }
             StatusPill(
-                text = "${destination.vecesUsado} ${if (destination.vecesUsado == 1) "viaje" else "viajes"}",
+                text = pluralStringResource(R.plurals.planner_trip_count, destination.vecesUsado, destination.vecesUsado),
                 color = RiojaOrange
             )
             IconButton(onClick = onRemove, modifier = Modifier.size(28.dp)) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "Quitar de frecuentes",
+                    contentDescription = stringResource(R.string.planner_remove_frequent),
                     tint = TextMuted,
                     modifier = Modifier.size(16.dp)
                 )
@@ -563,7 +568,7 @@ private fun OriginSheet(
 
     AppBottomSheet(onDismissRequest = onDismiss) {
         Text(
-            text = "Punto de partida",
+            text = stringResource(R.string.planner_origin),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = TextPrimary
@@ -572,7 +577,7 @@ private fun OriginSheet(
         Spacer(modifier = Modifier.height(Dimens.lg))
 
         SecondaryButton(
-            text = "Usar mi ubicación actual",
+            text = stringResource(R.string.planner_use_my_location),
             onClick = onUseGps,
             icon = Icons.Outlined.MyLocation
         )
@@ -585,7 +590,7 @@ private fun OriginSheet(
                 query = it
                 onQueryChanged(it)
             },
-            placeholder = "Buscá una dirección o lugar",
+            placeholder = stringResource(R.string.planner_search_address),
             leadingIcon = Icons.Outlined.Search
         )
 
@@ -647,13 +652,18 @@ fun TripResultsHeader(
     ) {
         Column {
             Text(
-                text = "Recorrido sugerido",
+                text = stringResource(R.string.planner_suggested_route),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary
             )
             Text(
-                text = "${tripPlan.pasos.size} pasos en tu itinerario · ≈ ${tripPlan.duracionEstimadaMin} min",
+                text = pluralStringResource(
+                    R.plurals.planner_steps_summary,
+                    tripPlan.pasos.size,
+                    tripPlan.pasos.size,
+                    tripPlan.duracionEstimadaMin
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
@@ -668,7 +678,7 @@ fun TripResultsHeader(
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
-                text = "Nueva búsqueda",
+                text = stringResource(R.string.planner_new_search),
                 style = MaterialTheme.typography.labelMedium,
                 color = RiojaOrange,
                 fontWeight = FontWeight.SemiBold
@@ -757,7 +767,7 @@ fun TripStepCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Caminar",
+                                text = stringResource(R.string.planner_walk),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = RiojaAmber
@@ -779,7 +789,7 @@ fun TripStepCard(
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = step.instruccion,
+                            text = stepInstruction(step),
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextPrimary
                         )
@@ -797,7 +807,7 @@ fun TripStepCard(
                                 shadowElevation = 2.dp
                             ) {
                                 Text(
-                                    text = step.linea?.codLinea ?: "LÍNEA",
+                                    text = step.linea?.codLinea ?: stringResource(R.string.planner_line_placeholder),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = Color.White,
@@ -805,7 +815,7 @@ fun TripStepCard(
                                 )
                             }
                             Text(
-                                text = step.linea?.descripcion ?: "Colectivo",
+                                text = step.linea?.descripcion ?: stringResource(R.string.planner_bus),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary,
@@ -816,7 +826,7 @@ fun TripStepCard(
 
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = step.instruccion,
+                            text = stepInstruction(step),
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextPrimary
                         )
@@ -831,14 +841,14 @@ fun TripStepCard(
                                 Column(modifier = Modifier.padding(8.dp)) {
                                     if (step.paradaOrigen?.nombreParada != null) {
                                         Text(
-                                            text = "Subida: ${step.paradaOrigen.nombreParada}",
+                                            text = stringResource(R.string.planner_board, step.paradaOrigen.nombreParada),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = TextSecondary
                                         )
                                     }
                                     if (step.paradaDestino?.nombreParada != null) {
                                         Text(
-                                            text = "Bajada: ${step.paradaDestino.nombreParada}",
+                                            text = stringResource(R.string.planner_alight, step.paradaDestino.nombreParada),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = TextSecondary
                                         )
@@ -855,7 +865,7 @@ fun TripStepCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Transbordo de línea",
+                                text = stringResource(R.string.planner_transfer),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = InfoBlue
@@ -878,7 +888,7 @@ fun TripStepCard(
                                     )
                                     Spacer(modifier = Modifier.width(3.dp))
                                     Text(
-                                        text = "Alerta a $alertMeters m activa",
+                                        text = stringResource(R.string.planner_alert_active, alertMeters),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = RiojaOrange
@@ -888,7 +898,7 @@ fun TripStepCard(
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = step.instruccion,
+                            text = stepInstruction(step),
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextPrimary
                         )
@@ -896,14 +906,14 @@ fun TripStepCard(
 
                     TripStepType.LLEGAR -> {
                         Text(
-                            text = "¡Llegaste!",
+                            text = stringResource(R.string.planner_arrived),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = SuccessGreen
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = step.instruccion,
+                            text = stepInstruction(step),
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextPrimary
                         )
@@ -948,7 +958,7 @@ fun TripPlannerEmptyState(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "¿Cómo funciona el planificador?",
+                text = stringResource(R.string.planner_how_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary,
@@ -958,10 +968,7 @@ fun TripPlannerEmptyState(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "1. Detectamos automáticamente tu ubicación actual por GPS.\n" +
-                        "2. Seleccionás o buscás tu destino en la ciudad.\n" +
-                        "3. Calculamos la ruta más rápida, directa o con transbordo.\n" +
-                        "4. Configuramos una alerta automática a 100m de tu parada de combinación.",
+                text = stringResource(R.string.planner_how_body),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary,
                 lineHeight = 20.sp
@@ -970,7 +977,7 @@ fun TripPlannerEmptyState(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Destinos populares recomendados:",
+                text = stringResource(R.string.planner_popular),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = RiojaOrangeLight
@@ -1069,7 +1076,7 @@ fun TripLoadingOverlay() {
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Buscando mejor ruta…",
+                    text = stringResource(R.string.planner_searching),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary
@@ -1078,7 +1085,7 @@ fun TripLoadingOverlay() {
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "Calculando paradas y posibles transbordos",
+                    text = stringResource(R.string.planner_searching_detail),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
@@ -1197,7 +1204,8 @@ fun TripPlanMapView(
                         position = point
                         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                         icon = stopIcon
-                        title = parada.nombreParada ?: "Parada ${parada.codParada ?: ""}"
+                        title = parada.nombreParada
+                            ?: context.getString(R.string.stop_with_code, parada.codParada.orEmpty())
                     }
                     mapView.overlays.add(marker)
                 }
@@ -1212,7 +1220,7 @@ fun TripPlanMapView(
                         position = point
                         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                         icon = createPointMarkerDrawable(context, MapUserColor.toArgb())
-                        title = "Origen"
+                        title = context.getString(R.string.map_origin)
                     }
                 )
             }
@@ -1224,7 +1232,7 @@ fun TripPlanMapView(
                         position = point
                         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                         icon = createPointMarkerDrawable(context, RiojaOrange.toArgb())
-                        title = "Destino"
+                        title = context.getString(R.string.map_destination)
                     }
                 )
             }
@@ -1244,6 +1252,25 @@ fun TripPlanMapView(
             mapView.invalidate()
         }
     )
+}
+
+@Composable
+private fun stepInstruction(step: TripStep): String = when (step.tipo) {
+    TripStepType.CAMINAR -> when {
+        step.paradaDestino == null ->
+            stringResource(R.string.step_walk_to_destination, step.distanciaMetros)
+        step.paradaDestino.nombreParada != null ->
+            stringResource(R.string.step_walk_to_stop, step.distanciaMetros, step.paradaDestino.nombreParada)
+        else -> stringResource(R.string.step_walk_to_nearest_stop, step.distanciaMetros)
+    }
+    TripStepType.TOMAR_COLECTIVO -> stringResource(
+        R.string.step_take_bus,
+        step.linea?.descripcion.orEmpty(),
+        step.paradaDestino?.nombreParada ?: stringResource(R.string.step_indicated_stop)
+    )
+    TripStepType.TRANSBORDO ->
+        stringResource(R.string.step_transfer_walk, step.distanciaMetros, step.linea?.descripcion.orEmpty())
+    TripStepType.LLEGAR -> stringResource(R.string.step_arrived)
 }
 
 private fun hasLocationPermission(context: Context): Boolean =

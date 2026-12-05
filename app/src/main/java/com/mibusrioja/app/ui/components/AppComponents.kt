@@ -1,5 +1,7 @@
 package com.mibusrioja.app.ui.components
 
+import com.mibusrioja.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -421,7 +423,7 @@ fun ErrorBanner(
             if (onRetry != null) {
                 TextButton(onClick = onRetry) {
                     Text(
-                        text = "Reintentar",
+                        text = stringResource(R.string.retry),
                         color = RiojaOrange,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold

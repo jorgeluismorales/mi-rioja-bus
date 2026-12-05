@@ -1,5 +1,9 @@
 package com.mibusrioja.app.ui.planner
 
+import com.mibusrioja.app.domain.model.NoRouteException
+import com.mibusrioja.app.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mibusrioja.app.data.map.TileSourceProvider
@@ -59,6 +63,7 @@ val RIOJA_DESTINATIONS = listOf(
 
 @HiltViewModel
 class TripViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val planTripUseCase: PlanTripUseCase,
     private val createAlertUseCase: CreateAlertUseCase,
     private val findExistingAlertUseCase: FindExistingAlertUseCase,
@@ -117,7 +122,7 @@ class TripViewModel @Inject constructor(
         destinationHistoryRepository.frequent
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    private val _originLabel = MutableStateFlow("Tu ubicación actual")
+    private val _originLabel = MutableStateFlow(context.getString(R.string.planner_your_location))
     val originLabel: StateFlow<String> = _originLabel.asStateFlow()
 
     private val _originIsGps = MutableStateFlow(true)
@@ -162,7 +167,7 @@ class TripViewModel @Inject constructor(
 
     fun useGpsOrigin(lat: Double, lng: Double) {
         _originLocation.value = Pair(lat, lng)
-        _originLabel.value = "Tu ubicación actual"
+        _originLabel.value = context.getString(R.string.planner_your_location)
         _originIsGps.value = true
     }
 
@@ -249,7 +254,7 @@ class TripViewModel @Inject constructor(
     fun planTrip() {
         val origin = _originLocation.value
         if (origin == null) {
-            _error.value = "Esperando señal de GPS para determinar tu ubicación de origen"
+            _error.value = context.getString(R.string.planner_waiting_gps)
             return
         }
 
@@ -263,7 +268,7 @@ class TripViewModel @Inject constructor(
                 dest = Pair(matchedPreset.lat, matchedPreset.lng)
                 _destLocation.value = dest
             } else {
-                _error.value = "Por favor seleccioná un destino de la lista o escribí un lugar conocido en La Rioja"
+                _error.value = context.getString(R.string.planner_pick_destination)
                 return
             }
         }
@@ -288,11 +293,13 @@ class TripViewModel @Inject constructor(
                     )
                 },
                 onFailure = { throwable ->
-                    _error.value = if (throwable is kotlinx.coroutines.TimeoutCancellationException) {
-                        "La búsqueda tardó demasiado. Probá con un destino más cercano o reintentá."
-                    } else {
-                        throwable.message ?: "No se pudo calcular la ruta para tu viaje"
-                    }
+                    _error.value = context.getString(
+                        when (throwable) {
+                            is kotlinx.coroutines.TimeoutCancellationException -> R.string.planner_timeout
+                            is NoRouteException -> R.string.planner_no_route
+                            else -> R.string.planner_route_error
+                        }
+                    )
                 }
             )
 
@@ -349,7 +356,7 @@ class TripViewModel @Inject constructor(
                         codLinea = line.codLinea,
                         lineaDescripcion = line.descripcion,
                         codParada = codParada,
-                        paradaDescripcion = stop.nombreParada ?: "Parada de transbordo",
+                        paradaDescripcion = stop.nombreParada ?: context.getString(R.string.planner_transfer_stop),
                         distanciaMetros = 100,
                         latParada = stop.lat,
                         lngParada = stop.lng,
@@ -381,7 +388,7 @@ class TripViewModel @Inject constructor(
     }
 
     fun onAlertsPermissionDenied() {
-        _error.value = "Concedé el permiso de ubicación para activar las alertas del viaje"
+        _error.value = context.getString(R.string.planner_permission_needed)
     }
 
     fun clearError() {

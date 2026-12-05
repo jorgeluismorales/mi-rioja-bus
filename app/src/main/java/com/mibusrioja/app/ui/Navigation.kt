@@ -1,5 +1,8 @@
 package com.mibusrioja.app.ui
 
+import androidx.annotation.StringRes
+import com.mibusrioja.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -38,16 +41,16 @@ sealed class Screen(val route: String) {
 // ── Bottom Navigation Item Model ──────────────────────────────────────────────
 private data class BottomNavItem(
     val screen: Screen,
-    val label: String,
+    @StringRes val labelRes: Int,
     val icon: ImageVector
 )
 
 private val bottomNavItems = listOf(
-    BottomNavItem(Screen.Map, "Mapa", Icons.Default.Map),
-    BottomNavItem(Screen.Planner, "Planificar", Icons.Default.AltRoute),
-    BottomNavItem(Screen.Alerts, "Alertas", Icons.Default.NotificationsActive),
-    BottomNavItem(Screen.Tariffs, "Tarifas", Icons.Default.ConfirmationNumber),
-    BottomNavItem(Screen.Balance, "Saldo", Icons.Default.CreditCard)
+    BottomNavItem(Screen.Map, R.string.nav_map, Icons.Default.Map),
+    BottomNavItem(Screen.Planner, R.string.nav_planner, Icons.Default.AltRoute),
+    BottomNavItem(Screen.Alerts, R.string.nav_alerts, Icons.Default.NotificationsActive),
+    BottomNavItem(Screen.Tariffs, R.string.nav_tariffs, Icons.Default.ConfirmationNumber),
+    BottomNavItem(Screen.Balance, R.string.nav_balance, Icons.Default.CreditCard)
 )
 
 // ── AppBottomNav Composable ───────────────────────────────────────────────────
@@ -99,19 +102,19 @@ fun AppBottomNav(
                         ) {
                             Icon(
                                 imageVector = item.icon,
-                                contentDescription = item.label
+                                contentDescription = stringResource(item.labelRes)
                             )
                         }
                     } else {
                         Icon(
                             imageVector = item.icon,
-                            contentDescription = item.label
+                            contentDescription = stringResource(item.labelRes)
                         )
                     }
                 },
                 label = {
                     Text(
-                        text = item.label,
+                        text = stringResource(item.labelRes),
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
