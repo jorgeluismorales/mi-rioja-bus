@@ -197,10 +197,10 @@ fun TripPlannerScreen(
                 .padding(innerPadding)
         ) {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(top = 16.dp, bottom = 32.dp),
+                modifier = Modifier.fillMaxSize(),
+                // Margen lateral como contentPadding: así los bordes también desplazan la lista
+                // aunque el mapa (que toma los arrastres) ocupe toda la altura visible.
+                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // Título de la pantalla
