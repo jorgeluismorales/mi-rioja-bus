@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
+import android.view.MotionEvent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -196,10 +197,10 @@ fun TripPlannerScreen(
                 .padding(innerPadding)
         ) {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(top = 16.dp, bottom = 32.dp),
+                modifier = Modifier.fillMaxSize(),
+                // Margen lateral como contentPadding: así los bordes también desplazan la lista
+                // aunque el mapa (que toma los arrastres) ocupe toda la altura visible.
+                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // Título de la pantalla
@@ -1132,7 +1133,16 @@ fun TripPlanMapView(
         modifier = modifier,
         factory = { ctx ->
             Configuration.getInstance().userAgentValue = ctx.packageName
-            MapView(ctx).apply {
+            object : MapView(ctx) {
+                // El mapa está dentro de la lista: sin esto, la lista se queda con los
+                // arrastres verticales y el mapa no se puede mover.
+                override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+                    if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                        parent?.requestDisallowInterceptTouchEvent(true)
+                    }
+                    return super.dispatchTouchEvent(event)
+                }
+            }.apply {
                 setTileSource(createTileSource(tileUrl))
                 setMultiTouchControls(true)
                 setDestroyMode(false)
@@ -1150,6 +1160,11 @@ fun TripPlanMapView(
             if (mapView.tileProvider.tileSource.name() != target.name()) {
                 mapView.setTileSource(target)
             }
+
+            // Redibujar y reencuadrar solo si cambió el viaje, para no perder el zoom
+            // y el desplazamiento que hizo el usuario cuando la pantalla se recompone.
+            if (mapView.tag == tripPlan) return@AndroidView
+            mapView.tag = tripPlan
 
             mapView.overlays.clear()
 
