@@ -236,6 +236,7 @@
     <string name="step_indicated_stop">o ponto indicado</string>
     <string name="step_take_bus">Pegue o ônibus %1$s e desça em %2$s</string>
     <string name="step_transfer_walk">Caminhe %1$d m até o ponto da linha %2$s</string>
+    <string name="step_transfer_stop">o ponto de baldeação</string>
     <string name="step_walk_to_destination">Caminhe %1$d m até seu destino</string>
     <string name="step_walk_to_nearest_stop">Caminhe %1$d m até o ponto mais próximo</string>
     <string name="step_walk_to_stop">Caminhe %1$d m até o ponto %2$s</string>

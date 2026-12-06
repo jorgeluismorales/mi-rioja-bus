@@ -129,6 +129,8 @@ data class TripStep(
     val paradaOrigen: RouteNode? = null,
     val paradaDestino: RouteNode? = null,
     val distanciaMetros: Int = 0,
+    /** El tramo en colectivo termina en la parada de transbordo. */
+    val bajaEnTransbordo: Boolean = false,
     val recorrido: List<RouteNode> = emptyList()
 )
 

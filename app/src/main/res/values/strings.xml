@@ -237,6 +237,7 @@
     <string name="step_indicated_stop">la parada indicada</string>
     <string name="step_take_bus">Tomá el colectivo %1$s y bajate en %2$s</string>
     <string name="step_transfer_walk">Caminá %1$d m hasta la parada de la línea %2$s</string>
+    <string name="step_transfer_stop">la parada de transbordo</string>
     <string name="step_walk_to_destination">Caminá %1$d m hasta tu destino</string>
     <string name="step_walk_to_nearest_stop">Caminá %1$d m hasta la parada más cercana</string>
     <string name="step_walk_to_stop">Caminá %1$d m hasta la parada %2$s</string>

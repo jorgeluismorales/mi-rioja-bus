@@ -288,6 +288,7 @@ class PlanTripUseCase @Inject constructor(
                 linea = a.line,
                 paradaOrigen = board,
                 paradaDestino = x,
+                bajaEnTransbordo = true,
                 recorrido = recorridoA
             ),
             TripStep(

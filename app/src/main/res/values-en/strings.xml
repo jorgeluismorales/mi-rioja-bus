@@ -236,6 +236,7 @@
     <string name="step_indicated_stop">the indicated stop</string>
     <string name="step_take_bus">Take bus %1$s and get off at %2$s</string>
     <string name="step_transfer_walk">Walk %1$d m to the stop for line %2$s</string>
+    <string name="step_transfer_stop">the transfer stop</string>
     <string name="step_walk_to_destination">Walk %1$d m to your destination</string>
     <string name="step_walk_to_nearest_stop">Walk %1$d m to the nearest stop</string>
     <string name="step_walk_to_stop">Walk %1$d m to stop %2$s</string>

@@ -1266,7 +1266,9 @@ private fun stepInstruction(step: TripStep): String = when (step.tipo) {
     TripStepType.TOMAR_COLECTIVO -> stringResource(
         R.string.step_take_bus,
         step.linea?.descripcion.orEmpty(),
-        step.paradaDestino?.nombreParada ?: stringResource(R.string.step_indicated_stop)
+        step.paradaDestino?.nombreParada ?: stringResource(
+            if (step.bajaEnTransbordo) R.string.step_transfer_stop else R.string.step_indicated_stop
+        )
     )
     TripStepType.TRANSBORDO ->
         stringResource(R.string.step_transfer_walk, step.distanciaMetros, step.linea?.descripcion.orEmpty())
