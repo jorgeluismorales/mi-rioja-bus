@@ -4,6 +4,7 @@ import com.mibusrioja.app.R
 import android.Manifest
 import android.app.Service
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.location.Location
 import android.os.IBinder
@@ -127,6 +128,13 @@ class AlertForegroundService : Service() {
                 }
             }
         }
+    }
+
+    // Si cambia el idioma del teléfono, la notificación fija y los canales se vuelven a traducir.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        notificationHelper.createChannels()
+        updateServiceNotification(activeAlerts.size)
     }
 
     private fun updateServiceNotification(count: Int) {
