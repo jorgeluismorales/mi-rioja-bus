@@ -78,9 +78,7 @@ class PlanTripUseCase @Inject constructor(
                 findBestDirect(routes, originLat, originLng, destLat, destLng),
                 findBestTransfer(routes, originLat, originLng, destLat, destLng)
             ).minByOrNull { it.cost }?.build?.invoke()
-            plan ?: throw NoRouteException(
-                "No encontramos un recorrido de colectivo entre tu ubicación y ese destino (buscamos paradas hasta 800 m)."
-            )
+            plan ?: throw NoRouteException()
         } }
     }
 
@@ -168,7 +166,6 @@ class PlanTripUseCase @Inject constructor(
             TripStep(
                 tipo = TripStepType.CAMINAR,
                 paradaDestino = board,
-                instruccion = "Caminá ${walkOrigen.roundToInt()} m hasta la parada ${board.nombreParada ?: "más cercana"}",
                 distanciaMetros = walkOrigen.roundToInt()
             ),
             TripStep(
@@ -176,18 +173,15 @@ class PlanTripUseCase @Inject constructor(
                 linea = line,
                 paradaOrigen = board,
                 paradaDestino = alight,
-                instruccion = "Tomá el colectivo ${line.descripcion} y bajate en ${alight.nombreParada ?: "la parada indicada"}",
                 recorrido = recorrido
             ),
             TripStep(
                 tipo = TripStepType.CAMINAR,
                 paradaOrigen = alight,
-                instruccion = "Caminá ${walkDestino.roundToInt()} m hasta tu destino",
                 distanciaMetros = walkDestino.roundToInt()
             ),
             TripStep(
-                tipo = TripStepType.LLEGAR,
-                instruccion = "¡Llegaste a tu destino!"
+                tipo = TripStepType.LLEGAR
             )
         )
         return TripPlan(
@@ -287,7 +281,6 @@ class PlanTripUseCase @Inject constructor(
             TripStep(
                 tipo = TripStepType.CAMINAR,
                 paradaDestino = board,
-                instruccion = "Caminá ${walkOrigen.roundToInt()} m hasta la parada ${board.nombreParada ?: "más cercana"}",
                 distanciaMetros = walkOrigen.roundToInt()
             ),
             TripStep(
@@ -295,7 +288,7 @@ class PlanTripUseCase @Inject constructor(
                 linea = a.line,
                 paradaOrigen = board,
                 paradaDestino = x,
-                instruccion = "Tomá el colectivo ${a.line.descripcion} y bajate en ${x.nombreParada ?: "la parada de transbordo"}",
+                bajaEnTransbordo = true,
                 recorrido = recorridoA
             ),
             TripStep(
@@ -303,7 +296,6 @@ class PlanTripUseCase @Inject constructor(
                 linea = b.line,
                 paradaOrigen = x,
                 paradaDestino = y,
-                instruccion = "Caminá ${distTransbordo.roundToInt()} m hasta la parada de la línea ${b.line.descripcion}",
                 distanciaMetros = distTransbordo.roundToInt()
             ),
             TripStep(
@@ -311,18 +303,15 @@ class PlanTripUseCase @Inject constructor(
                 linea = b.line,
                 paradaOrigen = y,
                 paradaDestino = alight,
-                instruccion = "Tomá el colectivo ${b.line.descripcion} y bajate en ${alight.nombreParada ?: "la parada indicada"}",
                 recorrido = recorridoB
             ),
             TripStep(
                 tipo = TripStepType.CAMINAR,
                 paradaOrigen = alight,
-                instruccion = "Caminá ${walkDestino.roundToInt()} m hasta tu destino",
                 distanciaMetros = walkDestino.roundToInt()
             ),
             TripStep(
-                tipo = TripStepType.LLEGAR,
-                instruccion = "¡Llegaste a tu destino!"
+                tipo = TripStepType.LLEGAR
             )
         )
         return TripPlan(

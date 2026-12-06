@@ -27,6 +27,9 @@ android {
         versionName = "1.0.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Español es el idioma por defecto (values/); inglés y portugués se eligen según el teléfono.
+        resourceConfigurations += listOf("es", "en", "pt")
     }
 
     signingConfigs {

@@ -1,8 +1,10 @@
 package com.mibusrioja.app.service
 
+import com.mibusrioja.app.R
 import android.Manifest
 import android.app.Service
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.location.Location
 import android.os.IBinder
@@ -128,6 +130,13 @@ class AlertForegroundService : Service() {
         }
     }
 
+    // Si cambia el idioma del teléfono, la notificación fija y los canales se vuelven a traducir.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        notificationHelper.createChannels()
+        updateServiceNotification(activeAlerts.size)
+    }
+
     private fun updateServiceNotification(count: Int) {
         val manager = getSystemService(android.app.NotificationManager::class.java)
         manager.notify(
@@ -200,8 +209,14 @@ class AlertForegroundService : Service() {
                         val (bus, distance) = closest
                         notificationHelper.showBusAlertNotification(
                             alertId = alert.id,
-                            title = "¡Tu colectivo está cerca!",
-                            text = "El interno ${bus.interno} de la línea ${alert.lineaDescripcion.ifBlank { codLinea }} está a ${distance.roundToInt()} m de ${alert.paradaDescripcion}",
+                            title = getString(R.string.notif_bus_near_title),
+                            text = getString(
+                                R.string.notif_bus_near_text,
+                                bus.interno,
+                                alert.lineaDescripcion.ifBlank { codLinea },
+                                distance.roundToInt(),
+                                alert.paradaDescripcion
+                            ),
                             isBusTrigger = true
                         )
                         Log.d(TAG, "Bus alert fired: ${alert.id} interno ${bus.interno} at ${distance}m")
@@ -250,9 +265,11 @@ class AlertForegroundService : Service() {
                 val d = distanceMeters.roundToInt()
                 notificationHelper.showBusAlertNotification(
                     alertId = alert.id,
-                    title = if (alert.isTransbordo) "Preparate para bajar" else "Estás llegando a tu parada",
-                    text = if (alert.isTransbordo) "Tu parada ${alert.paradaDescripcion} está a $d m"
-                           else "Estás a $d m de ${alert.paradaDescripcion}"
+                    title = getString(
+                        if (alert.isTransbordo) R.string.notif_get_ready_title else R.string.notif_arriving_title
+                    ),
+                    text = if (alert.isTransbordo) getString(R.string.notif_transfer_text, alert.paradaDescripcion, d)
+                           else getString(R.string.notif_arriving_text, d, alert.paradaDescripcion)
                 )
                 Log.d(TAG, "Alert fired: ${alert.id} at ${distanceMeters}m from stop")
             } else if (distanceMeters > alert.distanciaMetros * 2) {

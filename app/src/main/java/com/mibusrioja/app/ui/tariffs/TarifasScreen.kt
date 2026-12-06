@@ -1,5 +1,7 @@
 package com.mibusrioja.app.ui.tariffs
 
+import com.mibusrioja.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,8 +76,8 @@ fun TarifasScreen(
         ) {
             item {
                 ScreenHeader(
-                    title = "Tarifas Vigentes",
-                    subtitle = "Precios oficiales de Red Bus La Rioja"
+                    title = stringResource(R.string.tariffs_title),
+                    subtitle = stringResource(R.string.tariffs_subtitle)
                 )
             }
 
@@ -115,9 +117,9 @@ fun TarifasScreen(
                     item {
                         EmptyState(
                             icon = Icons.Outlined.Sell,
-                            title = "Sin tarifas disponibles",
-                            message = "No pudimos cargar las tarifas vigentes en este momento.",
-                            actionLabel = "Reintentar",
+                            title = stringResource(R.string.tariffs_empty_title),
+                            message = stringResource(R.string.tariffs_empty_message),
+                            actionLabel = stringResource(R.string.retry),
                             onAction = { viewModel.refresh() }
                         )
                     }
@@ -201,7 +203,7 @@ private fun TarifaCard(display: TarifaDisplay) {
 @Composable
 private fun TarifasFooterNote() {
     Text(
-        text = "Valores actualizados según la información publicada por Red Bus. Los beneficios aplican presentando la credencial correspondiente.",
+        text = stringResource(R.string.tariffs_footer),
         color = TextSecondary,
         style = MaterialTheme.typography.bodySmall,
         textAlign = TextAlign.Center,

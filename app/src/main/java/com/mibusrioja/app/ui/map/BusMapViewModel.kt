@@ -1,5 +1,8 @@
 package com.mibusrioja.app.ui.map
 
+import com.mibusrioja.app.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mibusrioja.app.domain.model.AppConfig
@@ -35,6 +38,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class BusMapViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val getLinesUseCase: GetLinesUseCase,
     private val getConfigUseCase: GetConfigUseCase,
     private val getRouteUseCase: GetRouteUseCase,
@@ -114,7 +118,7 @@ class BusMapViewModel @Inject constructor(
                     _tileUrl.value = tileSourceProvider.resolve(config)
                 },
                 onFailure = { e ->
-                    _error.value = "Error al cargar la configuración: ${e.localizedMessage ?: "Error de red"}"
+                    _error.value = context.getString(R.string.map_error_config, e.localizedMessage ?: context.getString(R.string.network_error))
                 }
             )
 
@@ -125,7 +129,7 @@ class BusMapViewModel @Inject constructor(
                     restoreLastLine(groups)
                 },
                 onFailure = { e ->
-                    _error.value = "Error al cargar las líneas: ${e.localizedMessage ?: "Error de red"}"
+                    _error.value = context.getString(R.string.map_error_lines, e.localizedMessage ?: context.getString(R.string.network_error))
                 }
             )
 
@@ -179,7 +183,7 @@ class BusMapViewModel @Inject constructor(
                 },
                 onFailure = { e ->
                     _isLoading.value = false
-                    _error.value = "Error al obtener recorrido de ${line.descripcion}: ${e.localizedMessage ?: "Error de red"}"
+                    _error.value = context.getString(R.string.map_error_route, line.descripcion, e.localizedMessage ?: context.getString(R.string.network_error))
                 }
             )
         }
@@ -232,7 +236,7 @@ class BusMapViewModel @Inject constructor(
                         _stopArrivalTimes.value = times
                     },
                     onFailure = { e ->
-                        _error.value = "No se pudieron obtener arribos para la parada: ${e.localizedMessage ?: "Error de red"}"
+                        _error.value = context.getString(R.string.map_error_arrivals, e.localizedMessage ?: context.getString(R.string.network_error))
                     }
                 )
                 _isLoadingArrivals.value = false

@@ -1,5 +1,8 @@
 package com.mibusrioja.app.ui.alerts
 
+import com.mibusrioja.app.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mibusrioja.app.domain.geofence.GeofenceManager
@@ -27,6 +30,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AlertViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val getAlertsUseCase: GetAlertsUseCase,
     private val createAlertUseCase: CreateAlertUseCase,
     private val deleteAlertUseCase: DeleteAlertUseCase,
@@ -80,7 +84,7 @@ class AlertViewModel @Inject constructor(
         viewModelScope.launch {
             getLinesUseCase()
                 .onSuccess { _lineGroups.value = it }
-                .onFailure { _error.value = "Error al cargar líneas: ${it.message}" }
+                .onFailure { _error.value = context.getString(R.string.alerts_error_lines, it.message.orEmpty()) }
         }
     }
 
@@ -103,7 +107,7 @@ class AlertViewModel @Inject constructor(
                     _stopsForLine.value = nodes.filter { it.esParada }
                 }
                 .onFailure {
-                    _error.value = "Error al cargar paradas de la línea: ${it.message}"
+                    _error.value = context.getString(R.string.alerts_error_stops, it.message.orEmpty())
                 }
         }
     }
@@ -117,7 +121,7 @@ class AlertViewModel @Inject constructor(
         interno: String?
     ) {
         val line = _selectedLine.value ?: run {
-            _error.value = "No se ha seleccionado ninguna línea"
+            _error.value = context.getString(R.string.alerts_error_no_line)
             return
         }
 
@@ -137,11 +141,11 @@ class AlertViewModel @Inject constructor(
                 )
                 createAlertUseCase(alert)
                 if (!geofenceManager.startMonitoring()) {
-                    _error.value = "Concedé el permiso de ubicación para activar las alertas"
+                    _error.value = context.getString(R.string.alerts_permission_needed)
                 }
                 hideCreateDialog()
             } catch (e: Exception) {
-                _error.value = "Error al crear alerta: ${e.message}"
+                _error.value = context.getString(R.string.alerts_error_create, e.message.orEmpty())
             }
         }
     }
@@ -151,7 +155,7 @@ class AlertViewModel @Inject constructor(
             try {
                 deleteAlertUseCase(id)
             } catch (e: Exception) {
-                _error.value = "Error al eliminar alerta: ${e.message}"
+                _error.value = context.getString(R.string.alerts_error_delete, e.message.orEmpty())
             }
         }
     }
@@ -161,7 +165,7 @@ class AlertViewModel @Inject constructor(
             try {
                 updateAlertDistanceUseCase(id, distanciaMetros)
             } catch (e: Exception) {
-                _error.value = "Error al cambiar la distancia: ${e.message}"
+                _error.value = context.getString(R.string.alerts_error_distance, e.message.orEmpty())
             }
         }
     }
@@ -174,7 +178,7 @@ class AlertViewModel @Inject constructor(
                     geofenceManager.startMonitoring()
                 }
             } catch (e: Exception) {
-                _error.value = "Error al cambiar estado de alerta: ${e.message}"
+                _error.value = context.getString(R.string.alerts_error_toggle, e.message.orEmpty())
             }
         }
     }

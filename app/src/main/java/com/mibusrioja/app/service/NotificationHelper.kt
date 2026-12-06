@@ -68,10 +68,10 @@ class NotificationHelper @Inject constructor(
     }
 
     fun buildServiceNotification(alertCount: Int = 0) = NotificationCompat.Builder(context, CHANNEL_SERVICE_ID)
-        .setContentTitle("Mi Bus Rioja")
+        .setContentTitle(context.getString(R.string.app_name))
         .setContentText(
-            if (alertCount > 0) "Monitoreando $alertCount alertas de colectivo"
-            else "Monitoreando alertas de colectivos…"
+            if (alertCount > 0) context.resources.getQuantityString(R.plurals.service_monitoring_count, alertCount, alertCount)
+            else context.getString(R.string.service_monitoring)
         )
         .setSmallIcon(R.drawable.ic_bus_notification)
         .setOngoing(true)

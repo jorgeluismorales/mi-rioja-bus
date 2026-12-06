@@ -1,5 +1,8 @@
 package com.mibusrioja.app.ui.alerts
 
+import com.mibusrioja.app.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -110,13 +113,13 @@ fun AlertsScreen(
             Spacer(modifier = Modifier.height(Dimens.lg))
 
             ScreenHeader(
-                title = "Mis Alertas",
-                subtitle = "Avisos de proximidad a tus paradas",
+                title = stringResource(R.string.alerts_title),
+                subtitle = stringResource(R.string.alerts_subtitle),
                 trailing = {
                     if (alerts.isNotEmpty()) {
                         val activeCount = alerts.count { it.activa }
                         StatusPill(
-                            text = "$activeCount activas",
+                            text = pluralStringResource(R.plurals.alerts_active_count, activeCount, activeCount),
                             color = if (activeCount > 0) RiojaOrange else TextMuted
                         )
                     }
@@ -136,15 +139,15 @@ fun AlertsScreen(
             if (alerts.isEmpty()) {
                 EmptyState(
                     icon = Icons.Outlined.DirectionsBus,
-                    title = "Todavía no tenés alertas",
-                    message = "Te avisamos cuando vos o tu colectivo se acerquen a la parada que elijas.",
-                    actionLabel = "Crear primera alerta de proximidad",
+                    title = stringResource(R.string.alerts_empty_title),
+                    message = stringResource(R.string.alerts_empty_message),
+                    actionLabel = stringResource(R.string.alerts_empty_action),
                     onAction = { requestCreateAlert() },
                     modifier = Modifier.weight(1f)
                 )
             } else {
                 PrimaryButton(
-                    text = "Nueva alerta",
+                    text = stringResource(R.string.alerts_new),
                     onClick = { requestCreateAlert() },
                     icon = Icons.Default.Add
                 )
@@ -235,7 +238,7 @@ fun AlertCard(
                         border = BorderStroke(1.dp, RiojaOrange.copy(alpha = 0.4f))
                     ) {
                         Text(
-                            text = lineName ?: "Línea ${alert.codLinea}",
+                            text = lineName ?: stringResource(R.string.line_with_code, alert.codLinea),
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -253,7 +256,7 @@ fun AlertCard(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Delete,
-                        contentDescription = "Eliminar alerta",
+                        contentDescription = stringResource(R.string.alerts_delete),
                         tint = ErrorRed.copy(alpha = 0.8f),
                         modifier = Modifier.size(18.dp)
                     )
@@ -264,7 +267,7 @@ fun AlertCard(
 
             // Nombre de la parada
             Text(
-                text = alert.paradaDescripcion.ifBlank { "Parada ${alert.codParada}" },
+                text = alert.paradaDescripcion.ifBlank { stringResource(R.string.stop_with_code, alert.codParada) },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = if (alert.activa) TextPrimary else TextMuted,
@@ -295,7 +298,7 @@ fun AlertCard(
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = "Solo el interno $it",
+                        text = stringResource(R.string.alerts_only_bus, it),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = if (alert.activa) TextSecondary else TextMuted
@@ -314,7 +317,7 @@ fun AlertCard(
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable(onClickLabel = "Editar distancia", onClick = onEditDistance)
+                        .clickable(onClickLabel = stringResource(R.string.alerts_edit_distance), onClick = onEditDistance)
                         .padding(vertical = 6.dp, horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -326,7 +329,7 @@ fun AlertCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "Aviso a ${alert.distanciaMetros}m de la parada",
+                        text = stringResource(R.string.alerts_notify_at, alert.distanciaMetros),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (alert.activa) TextSecondary else TextMuted
                     )
@@ -385,7 +388,7 @@ fun CreateAlertBottomSheet(
             // Cabecera: título y, debajo, indicador de pasos
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "Nueva Alerta",
+                    text = stringResource(R.string.alerts_new),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary
@@ -399,21 +402,21 @@ fun CreateAlertBottomSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    StepBadge(stepNumber = 1, currentStep = currentStep, label = "Línea")
+                    StepBadge(stepNumber = 1, currentStep = currentStep, label = stringResource(R.string.alerts_step_line))
                     Box(
                         modifier = Modifier
                             .width(12.dp)
                             .height(1.dp)
                             .background(if (currentStep > 1) RiojaOrange else DividerColor)
                     )
-                    StepBadge(stepNumber = 2, currentStep = currentStep, label = "Parada")
+                    StepBadge(stepNumber = 2, currentStep = currentStep, label = stringResource(R.string.alerts_step_stop))
                     Box(
                         modifier = Modifier
                             .width(12.dp)
                             .height(1.dp)
                             .background(if (currentStep > 2) RiojaOrange else DividerColor)
                     )
-                    StepBadge(stepNumber = 3, currentStep = currentStep, label = "Distancia")
+                    StepBadge(stepNumber = 3, currentStep = currentStep, label = stringResource(R.string.alerts_step_distance))
                 }
             }
 
@@ -423,7 +426,7 @@ fun CreateAlertBottomSheet(
                 // ── PASO 1: Seleccionar línea ──────────────────────────────────────────
                 1 -> {
                     Text(
-                        text = "Seleccioná la línea de colectivo",
+                        text = stringResource(R.string.alerts_select_line),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -468,7 +471,7 @@ fun CreateAlertBottomSheet(
                     AppTextField(
                         value = lineFilter,
                         onValueChange = { lineFilter = it },
-                        placeholder = "Buscar línea por número o nombre...",
+                        placeholder = stringResource(R.string.alerts_search_line),
                         leadingIcon = Icons.Default.Search
                     )
 
@@ -561,14 +564,14 @@ fun CreateAlertBottomSheet(
                                 color = RiojaOrange
                             )
                             Text(
-                                text = "Seleccioná la parada a vigilar",
+                                text = stringResource(R.string.alerts_select_stop),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary
                             )
                         }
 
                         TextButton(onClick = { currentStep = 1 }) {
-                            Text("Cambiar línea", color = RiojaOrange, style = MaterialTheme.typography.labelMedium)
+                            Text(stringResource(R.string.alerts_change_line), color = RiojaOrange, style = MaterialTheme.typography.labelMedium)
                         }
                     }
 
@@ -578,7 +581,7 @@ fun CreateAlertBottomSheet(
                     AppTextField(
                         value = stopSearch,
                         onValueChange = { stopSearch = it },
-                        placeholder = "Buscar parada por nombre o código...",
+                        placeholder = stringResource(R.string.alerts_search_stop),
                         leadingIcon = Icons.Default.Place
                     )
 
@@ -595,7 +598,7 @@ fun CreateAlertBottomSheet(
                                 CircularProgressIndicator(color = RiojaOrange, modifier = Modifier.size(36.dp))
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
-                                    text = "Cargando paradas de la línea...",
+                                    text = stringResource(R.string.alerts_loading_stops),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextSecondary
                                 )
@@ -643,7 +646,7 @@ fun CreateAlertBottomSheet(
                                         Spacer(modifier = Modifier.width(12.dp))
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = stop.nombreParada ?: "Parada ${stop.codParada ?: ""}",
+                                                text = stop.nombreParada ?: stringResource(R.string.stop_with_code, stop.codParada.orEmpty()),
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 fontWeight = FontWeight.Medium,
                                                 color = TextPrimary,
@@ -652,7 +655,7 @@ fun CreateAlertBottomSheet(
                                             )
                                             if (stop.codParada != null) {
                                                 Text(
-                                                    text = "Código: ${stop.codParada}",
+                                                    text = stringResource(R.string.stop_code, stop.codParada),
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = TextMuted
                                                 )
@@ -673,12 +676,12 @@ fun CreateAlertBottomSheet(
                 // ── PASO 3: Distancia y Confirmación ────────────────────────────────────
                 3 -> Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     Text(
-                        text = "Distancia de notificación",
+                        text = stringResource(R.string.alerts_notification_distance),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
                     Text(
-                        text = "Te avisaremos cuando el colectivo esté a esta distancia de tu parada.",
+                        text = stringResource(R.string.alerts_distance_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextMuted
                     )
@@ -711,29 +714,36 @@ fun CreateAlertBottomSheet(
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
                             Text(
-                                text = "Resumen de alerta",
+                                text = stringResource(R.string.alerts_summary),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = RiojaOrange
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "Línea: ${selectedLine?.descripcion ?: selectedLine?.codLinea ?: ""}",
+                                text = stringResource(
+                                    R.string.alerts_summary_line,
+                                    selectedLine?.descripcion ?: selectedLine?.codLinea ?: ""
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextPrimary
                             )
                             Text(
-                                text = "Parada: ${selectedStop?.nombreParada ?: selectedStop?.codParada ?: ""}",
+                                text = stringResource(
+                                    R.string.alerts_summary_stop,
+                                    selectedStop?.nombreParada ?: selectedStop?.codParada ?: ""
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextPrimary
                             )
                             Text(
-                                text = "Distancia de aviso: $selectedDistance metros",
+                                text = stringResource(R.string.alerts_summary_distance, selectedDistance),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = RiojaOrangeLight
                             )
                             Text(
-                                text = "Colectivo: ${internoElegido?.let { "interno $it" } ?: "cualquiera de la línea"}",
+                                text = internoElegido?.let { stringResource(R.string.alerts_summary_bus_one, it) }
+                                    ?: stringResource(R.string.alerts_summary_bus_any),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextPrimary
                             )
@@ -753,16 +763,17 @@ fun CreateAlertBottomSheet(
                             border = BorderStroke(1.dp, DividerColor),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = TextSecondary)
                         ) {
-                            Text("Atrás")
+                            Text(stringResource(R.string.back))
                         }
 
+                        val defaultStopName = stringResource(R.string.default_stop_name)
                         Button(
                             onClick = {
                                 val stop = selectedStop
                                 if (stop != null) {
                                     onConfirmAlert(
                                         stop.codParada ?: "PARADA",
-                                        stop.nombreParada ?: "Parada de colectivo",
+                                        stop.nombreParada ?: defaultStopName,
                                         stop.lat,
                                         stop.lng,
                                         selectedDistance,
@@ -783,7 +794,7 @@ fun CreateAlertBottomSheet(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Crear Alerta",
+                                text = stringResource(R.string.alerts_create),
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
@@ -866,13 +877,13 @@ private fun InternoOption(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Solo un interno",
+                        text = stringResource(R.string.alerts_only_one_bus),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = TextPrimary
                     )
                     Text(
-                        text = "Avisar solo cuando se acerque ese colectivo",
+                        text = stringResource(R.string.alerts_only_one_bus_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextMuted
                     )
@@ -894,9 +905,9 @@ private fun InternoOption(
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = if (internosEnServicio.isEmpty()) {
-                        "No hay colectivos de esta línea circulando ahora. Escribí el número de interno."
+                        stringResource(R.string.alerts_no_buses_running)
                     } else {
-                        "Circulando ahora:"
+                        stringResource(R.string.alerts_running_now)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
@@ -929,7 +940,7 @@ private fun InternoOption(
                 AppTextField(
                     value = interno,
                     onValueChange = { onInternoChange(it.take(10)) },
-                    placeholder = "Número de interno",
+                    placeholder = stringResource(R.string.alerts_bus_number),
                     leadingIcon = Icons.Default.DirectionsBus,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
@@ -939,10 +950,10 @@ private fun InternoOption(
 }
 
 private val ALERT_DISTANCES = listOf(
-    50 to "50 metros (Muy cerca)",
-    100 to "100 metros (Recomendado)",
-    200 to "200 metros (Con anticipación)",
-    500 to "500 metros (Distancia amplia)"
+    50 to R.string.distance_50,
+    100 to R.string.distance_100,
+    200 to R.string.distance_200,
+    500 to R.string.distance_500
 )
 
 @Composable
@@ -975,7 +986,7 @@ private fun DistanceOptions(selected: Int, onSelect: (Int) -> Unit) {
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = desc,
+                        text = stringResource(desc),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                         color = if (isSelected) TextPrimary else TextSecondary
@@ -996,11 +1007,11 @@ private fun EditDistanceDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = SurfaceDark,
-        title = { Text("Distancia de aviso", color = TextPrimary) },
+        title = { Text(stringResource(R.string.alerts_alert_distance), color = TextPrimary) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    text = "Te avisaremos cuando el colectivo esté a esta distancia de tu parada.",
+                    text = stringResource(R.string.alerts_distance_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextMuted
                 )
@@ -1012,10 +1023,10 @@ private fun EditDistanceDialog(
             TextButton(
                 onClick = { onConfirm(selected) },
                 enabled = selected != currentDistance
-            ) { Text("Guardar", color = RiojaOrange) }
+            ) { Text(stringResource(R.string.save), color = RiojaOrange) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar", color = TextSecondary) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = TextSecondary) }
         }
     )
 }

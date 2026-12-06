@@ -1,5 +1,8 @@
 package com.mibusrioja.app.ui.sales
 
+import com.mibusrioja.app.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mibusrioja.app.data.map.TileSourceProvider
@@ -19,6 +22,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SalePointsViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val getPuntosVentaUseCase: GetPuntosVentaUseCase,
     private val getConfigUseCase: GetConfigUseCase,
     private val tileSourceProvider: TileSourceProvider
@@ -91,7 +95,7 @@ class SalePointsViewModel @Inject constructor(
                 }
                 .onFailure { throwable ->
                     _error.value = throwable.localizedMessage
-                        ?: "No se pudieron cargar los puntos de venta"
+                        ?: context.getString(R.string.sales_error)
                     _isLoading.value = false
                 }
         }

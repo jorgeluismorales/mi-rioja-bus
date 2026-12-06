@@ -1,5 +1,9 @@
 package com.mibusrioja.app.ui.sales
 
+import androidx.annotation.StringRes
+import com.mibusrioja.app.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -196,7 +200,7 @@ fun SalePointsScreen(
             val marker = Marker(map).apply {
                 position = GeoPoint(punto.lat, punto.lng)
                 title = punto.nombre
-                snippet = "${punto.direccion}\n${punto.descripcionTipo}"
+                snippet = "${punto.direccion}\n${context.getString(puntoVentaTipoRes(punto.codigoTipo))}"
                 icon = createSalePointMarkerDrawable(context, punto.tipo)
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                 setOnMarkerClickListener { _, _ ->
@@ -218,7 +222,7 @@ fun SalePointsScreen(
         userLocation?.let { (uLat, uLng) ->
             val userMarker = Marker(map).apply {
                 position = GeoPoint(uLat, uLng)
-                title = "Tu ubicación"
+                title = context.getString(R.string.your_location)
                 icon = createUserLocationDrawable(context)
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
             }
@@ -265,7 +269,7 @@ fun SalePointsScreen(
                 // Botón volver (arriba a la izquierda sobre el mapa)
                 FloatingMapButton(
                     icon = Icons.Rounded.ArrowBack,
-                    contentDescription = "Volver",
+                    contentDescription = stringResource(R.string.back_nav),
                     onClick = onBack,
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -294,7 +298,7 @@ fun SalePointsScreen(
                     // Botón Recentrar Centro de La Rioja
                     FloatingMapButton(
                         icon = Icons.Rounded.CenterFocusStrong,
-                        contentDescription = "Centrar La Rioja",
+                        contentDescription = stringResource(R.string.sales_center_city),
                         onClick = {
                             mapViewRef?.controller?.apply {
                                 setZoom(14.0)
@@ -306,7 +310,7 @@ fun SalePointsScreen(
                     // Botón Mi Ubicación
                     FloatingMapButton(
                         icon = Icons.Rounded.MyLocation,
-                        contentDescription = "Mi ubicación",
+                        contentDescription = stringResource(R.string.my_location),
                         tint = RiojaOrange,
                         onClick = {
                             val fineGranted = ContextCompat.checkSelfPermission(
@@ -358,7 +362,7 @@ fun SalePointsScreen(
                                 strokeWidth = 2.dp
                             )
                             Text(
-                                text = "Actualizando puntos...",
+                                text = stringResource(R.string.sales_updating),
                                 color = TextPrimary,
                                 fontSize = 11.sp
                             )
@@ -425,13 +429,13 @@ fun SalePointsHeader(totalCount: Int) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Puntos de recarga y venta",
+            text = stringResource(R.string.sales_title),
             color = TextPrimary,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "$totalCount disponibles",
+            text = pluralStringResource(R.plurals.sales_available, totalCount, totalCount),
             color = TextMuted,
             fontSize = 12.sp
         )
@@ -602,13 +606,13 @@ private fun SalePointsEmptyState() {
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "No se encontraron puntos de recarga",
+            text = stringResource(R.string.sales_empty_title),
             color = TextPrimary,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold
         )
         Text(
-            text = "No hay puntos de venta disponibles cerca de tu ubicación.",
+            text = stringResource(R.string.sales_empty_message),
             color = TextSecondary,
             fontSize = 12.sp,
             modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
@@ -704,6 +708,17 @@ private fun calculateDistanceMeters(
     lat2: Double,
     lon2: Double
 ): Double = GeoUtils.distanceMeters(lat1, lon1, lat2, lon2)
+
+@StringRes
+private fun puntoVentaTipoRes(codigo: Int?): Int = when (codigo) {
+    1 -> R.string.sales_type_1
+    2 -> R.string.sales_type_2
+    3 -> R.string.sales_type_3
+    4 -> R.string.sales_type_4
+    5 -> R.string.sales_type_5
+    6 -> R.string.sales_type_6
+    else -> R.string.sales_type_other
+}
 
 private fun formatDistance(meters: Double): String {
     return if (meters < 1000) {

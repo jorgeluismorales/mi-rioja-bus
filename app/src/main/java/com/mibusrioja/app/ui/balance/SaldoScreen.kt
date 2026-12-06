@@ -1,5 +1,7 @@
 package com.mibusrioja.app.ui.balance
 
+import com.mibusrioja.app.R
+import androidx.compose.ui.res.stringResource
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -119,8 +121,8 @@ fun SaldoScreen(
         ) {
             item {
                 ScreenHeader(
-                    title = "Mi saldo",
-                    subtitle = "Consultá el saldo de tu tarjeta Red Bus"
+                    title = stringResource(R.string.balance_title),
+                    subtitle = stringResource(R.string.balance_subtitle)
                 )
             }
 
@@ -161,7 +163,7 @@ fun SaldoScreen(
 
             item {
                 SecondaryButton(
-                    text = "Puntos de recarga cercanos",
+                    text = stringResource(R.string.balance_nearby_points),
                     onClick = onOpenSalePoints,
                     icon = Icons.Rounded.Storefront
                 )
@@ -197,8 +199,8 @@ private fun SaldoInputCard(
         AppTextField(
             value = cardNumber,
             onValueChange = onCardNumberChange,
-            label = "Número de tarjeta",
-            placeholder = "Ingresá el número impreso en tu tarjeta",
+            label = stringResource(R.string.balance_card_number),
+            placeholder = stringResource(R.string.balance_card_placeholder),
             leadingIcon = Icons.Outlined.CreditCard,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Number,
@@ -215,7 +217,7 @@ private fun SaldoInputCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "Guardar tarjeta para futuras consultas",
+                text = stringResource(R.string.balance_save_card),
                 color = TextSecondary,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f)
@@ -235,7 +237,7 @@ private fun SaldoInputCard(
         Spacer(modifier = Modifier.height(Dimens.md))
 
         PrimaryButton(
-            text = "Consultar saldo",
+            text = stringResource(R.string.balance_check),
             onClick = onConsultarClick,
             loading = isLoading
         )
@@ -257,14 +259,14 @@ private fun VerificationSheet(
 ) {
     AppBottomSheet(onDismissRequest = onDismiss) {
         Text(
-            text = "Verificación de seguridad",
+            text = stringResource(R.string.balance_verification),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = TextPrimary
         )
         Spacer(modifier = Modifier.height(Dimens.xs))
         Text(
-            text = "Red Bus pide confirmar el código de la imagen para consultar el saldo.",
+            text = stringResource(R.string.balance_verification_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = TextSecondary
         )
@@ -290,7 +292,7 @@ private fun VerificationSheet(
                 when {
                     bitmap != null -> Image(
                         bitmap = bitmap.asImageBitmap(),
-                        contentDescription = "Código de seguridad",
+                        contentDescription = stringResource(R.string.balance_captcha),
                         contentScale = ContentScale.FillBounds,
                         filterQuality = FilterQuality.High,
                         modifier = Modifier.fillMaxSize()
@@ -301,7 +303,7 @@ private fun VerificationSheet(
                         strokeWidth = 2.dp
                     )
                     else -> Text(
-                        text = "Sin imagen",
+                        text = stringResource(R.string.balance_no_image),
                         color = TextMuted,
                         style = MaterialTheme.typography.labelSmall
                     )
@@ -310,7 +312,7 @@ private fun VerificationSheet(
             IconButton(onClick = onRefreshCaptcha) {
                 Icon(
                     imageVector = Icons.Rounded.Refresh,
-                    contentDescription = "Actualizar imagen",
+                    contentDescription = stringResource(R.string.balance_refresh_image),
                     tint = RiojaOrange
                 )
             }
@@ -321,7 +323,7 @@ private fun VerificationSheet(
         AppTextField(
             value = captchaCode,
             onValueChange = onCaptchaChange,
-            label = "Código de la imagen",
+            label = stringResource(R.string.balance_captcha_label),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Ascii,
                 capitalization = KeyboardCapitalization.None,
@@ -339,7 +341,7 @@ private fun VerificationSheet(
         Spacer(modifier = Modifier.height(Dimens.lg))
 
         PrimaryButton(
-            text = "Confirmar",
+            text = stringResource(R.string.balance_confirm),
             onClick = onConfirm,
             loading = isLoading
         )
@@ -358,7 +360,7 @@ fun SaldoResultSection(saldo: Saldo) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Tarjeta N° ${saldo.nroTarjeta}",
+                    text = stringResource(R.string.balance_card_no, saldo.nroTarjeta),
                     color = TextSecondary,
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Medium
@@ -366,7 +368,7 @@ fun SaldoResultSection(saldo: Saldo) {
 
                 Row(horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
                     StatusPill(
-                        text = saldo.tipo.ifBlank { "Común" },
+                        text = saldo.tipo.ifBlank { stringResource(R.string.balance_type_common) },
                         color = RiojaOrange
                     )
                     saldo.estado?.takeIf { it.isNotBlank() }?.let { estado ->
@@ -381,7 +383,7 @@ fun SaldoResultSection(saldo: Saldo) {
             Spacer(modifier = Modifier.height(Dimens.md))
 
             Text(
-                text = saldo.etiqueta ?: "Saldo disponible",
+                text = saldo.etiqueta ?: stringResource(R.string.balance_available),
                 color = TextMuted,
                 style = MaterialTheme.typography.bodySmall
             )
@@ -396,7 +398,7 @@ fun SaldoResultSection(saldo: Saldo) {
 
             saldo.fechaSaldo?.takeIf { it.isNotBlank() }?.let { fecha ->
                 Text(
-                    text = "Saldo al $fecha",
+                    text = stringResource(R.string.balance_as_of, fecha),
                     color = TextMuted,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -404,7 +406,7 @@ fun SaldoResultSection(saldo: Saldo) {
 
             if (saldo.saldo < 0) {
                 Text(
-                    text = "Saldo de emergencia utilizado",
+                    text = stringResource(R.string.balance_emergency),
                     color = ErrorRed,
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Medium
@@ -428,7 +430,7 @@ fun SaldoResultSection(saldo: Saldo) {
                 modifier = Modifier.size(20.dp)
             )
             Text(
-                text = "Los movimientos detallados sólo están disponibles registrando la tarjeta en larioja.miredbus.com.ar",
+                text = stringResource(R.string.balance_movements_hint),
                 color = TextSecondary,
                 style = MaterialTheme.typography.bodySmall,
                 lineHeight = 17.sp
@@ -451,7 +453,7 @@ fun SaldoEmptyTips() {
                 modifier = Modifier.size(20.dp)
             )
             Text(
-                text = "¿Dónde encontrar tu número de tarjeta?",
+                text = stringResource(R.string.balance_where_number),
                 color = TextPrimary,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold
@@ -461,7 +463,7 @@ fun SaldoEmptyTips() {
         Spacer(modifier = Modifier.height(Dimens.sm))
 
         Text(
-            text = "• Encontrás el código de 6 a 8 dígitos impreso en el frente o dorso de tu tarjeta plástica Mi Bus Rioja / Sirve.\n• La consulta es 100% gratuita y no requiere registrar una cuenta personal.\n• Podrás ver tus fondos actualizados y el historial de débitos y recargas.",
+            text = stringResource(R.string.balance_where_number_body),
             color = TextSecondary,
             style = MaterialTheme.typography.bodySmall,
             lineHeight = 18.sp

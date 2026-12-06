@@ -61,7 +61,8 @@ data class PuntoVenta(
     val lat: Double,
     val lng: Double,
     val tipo: TipoPuntoVenta,
-    val descripcionTipo: String
+    /** Código de tipo de la API (1-6); el texto se resuelve en la UI. */
+    val codigoTipo: Int?
 )
 
 // ── Saldo ─────────────────────────────────────────────────────────────────────
@@ -74,7 +75,7 @@ data class Saldo(
     val etiqueta: String? = null
 )
 
-class SaldoException(val code: Int, message: String) : Exception(message)
+class SaldoException(val code: Int, message: String?) : Exception(message)
 
 // ── Alertas ───────────────────────────────────────────────────────────────────
 data class Alert(
@@ -97,7 +98,7 @@ fun watchesBus(alertInterno: String?, busInterno: String): Boolean =
     alertInterno == null || alertInterno.trim().equals(busInterno.trim(), ignoreCase = true)
 
 // ── Planificador ──────────────────────────────────────────────────────────────
-class NoRouteException(message: String) : Exception(message)
+class NoRouteException : Exception()
 
 data class FrequentDestination(
     val key: String,
@@ -127,8 +128,9 @@ data class TripStep(
     val linea: BusLine? = null,
     val paradaOrigen: RouteNode? = null,
     val paradaDestino: RouteNode? = null,
-    val instruccion: String,
     val distanciaMetros: Int = 0,
+    /** El tramo en colectivo termina en la parada de transbordo. */
+    val bajaEnTransbordo: Boolean = false,
     val recorrido: List<RouteNode> = emptyList()
 )
 
@@ -185,11 +187,4 @@ data class TiempoEstimado(
     val interno: String?
 ) {
     val minutosFaltantes: Int? get() = segundosFaltantes?.let { it / 60 }
-
-    fun formatearTiempo(): String = when {
-        segundosFaltantes == null -> "Sin datos"
-        segundosFaltantes <= 60 -> "Menos de 1 min"
-        minutosFaltantes == 1 -> "1 minuto"
-        else -> "$minutosFaltantes minutos"
-    }
 }

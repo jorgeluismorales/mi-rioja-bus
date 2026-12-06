@@ -1,5 +1,8 @@
 package com.mibusrioja.app.ui.balance
 
+import com.mibusrioja.app.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mibusrioja.app.data.local.UserPreferencesRepository
@@ -17,6 +20,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SaldoViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val checkBalanceUseCase: CheckBalanceUseCase,
     private val busRepository: BusRepository,
     private val userPreferencesRepository: UserPreferencesRepository
@@ -72,11 +76,11 @@ class SaldoViewModel @Inject constructor(
     fun requestVerification() {
         val number = _cardNumber.value.trim()
         if (number.isBlank()) {
-            _error.value = "Ingresá el número de tu tarjeta para consultar"
+            _error.value = context.getString(R.string.balance_enter_card)
             return
         }
         if (number.length < 5) {
-            _error.value = "El número ingresado es muy corto. Verificá los datos"
+            _error.value = context.getString(R.string.balance_card_too_short)
             return
         }
         _error.value = null
@@ -147,16 +151,16 @@ class SaldoViewModel @Inject constructor(
     fun checkBalance() {
         val number = _cardNumber.value.trim()
         if (number.isBlank()) {
-            _error.value = "Ingresá el número de tu tarjeta para consultar"
+            _error.value = context.getString(R.string.balance_enter_card)
             return
         }
         if (number.length < 5) {
-            _error.value = "El número ingresado es muy corto. Verificá los datos"
+            _error.value = context.getString(R.string.balance_card_too_short)
             return
         }
         val captcha = _captchaCode.value.trim()
         if (captcha.isBlank()) {
-            _error.value = "Ingresá el código de seguridad de la imagen"
+            _error.value = context.getString(R.string.balance_enter_captcha)
             return
         }
 
@@ -177,12 +181,22 @@ class SaldoViewModel @Inject constructor(
                     loadCaptcha()
                 }
                 .onFailure { throwable ->
-                    _error.value = throwable.localizedMessage
-                        ?: "No se pudo obtener el saldo. Comprobá el número de tarjeta o tu conexión"
+                    _error.value = (throwable as? SaldoException)?.let { saldoErrorMessage(it) }
+                        ?: throwable.localizedMessage
+                        ?: context.getString(R.string.balance_error_generic)
                     _isLoading.value = false
                     _captchaCode.value = ""
                     loadCaptcha()
                 }
         }
+    }
+
+    private fun saldoErrorMessage(e: SaldoException): String = when (e.code) {
+        1 -> context.getString(R.string.balance_error_captcha)
+        2 -> context.getString(R.string.balance_error_invalid_card)
+        3 -> context.getString(R.string.balance_error_operation)
+        4 -> context.getString(R.string.balance_error_service)
+        5 -> context.getString(R.string.balance_error_not_supported)
+        else -> e.message ?: context.getString(R.string.connection_error)
     }
 }

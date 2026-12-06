@@ -1,5 +1,6 @@
 package com.mibusrioja.app.util
 
+import com.mibusrioja.app.R
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -81,12 +82,12 @@ object CrashReporter {
         File(context.filesDir, FILE_NAME).delete()
     }
 
-    fun shareIntent(report: String): Intent = Intent.createChooser(
+    fun shareIntent(context: Context, report: String): Intent = Intent.createChooser(
         Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Mi Bus Rioja - reporte de error")
+            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.crash_share_subject))
             putExtra(Intent.EXTRA_TEXT, report)
         },
-        "Compartir reporte"
+        context.getString(R.string.crash_share_chooser)
     )
 }

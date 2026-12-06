@@ -1,5 +1,7 @@
 package com.mibusrioja.app.ui
 
+import com.mibusrioja.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -35,7 +37,7 @@ fun CrashReportDialog() {
 
     AlertDialog(
         onDismissRequest = { dismiss() },
-        title = { Text("La app se cerró por un error") },
+        title = { Text(stringResource(R.string.crash_title)) },
         text = {
             Text(
                 text = current,
@@ -47,12 +49,12 @@ fun CrashReportDialog() {
             )
         },
         confirmButton = {
-            TextButton(onClick = { context.startActivity(CrashReporter.shareIntent(current)) }) {
-                Text("Compartir")
+            TextButton(onClick = { context.startActivity(CrashReporter.shareIntent(context, current)) }) {
+                Text(stringResource(R.string.share))
             }
         },
         dismissButton = {
-            TextButton(onClick = { dismiss() }) { Text("Cerrar") }
+            TextButton(onClick = { dismiss() }) { Text(stringResource(R.string.close)) }
         }
     )
 }

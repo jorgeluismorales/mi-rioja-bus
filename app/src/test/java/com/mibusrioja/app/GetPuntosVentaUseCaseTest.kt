@@ -23,17 +23,17 @@ class GetPuntosVentaUseCaseTest {
     }
 
     @Test
-    fun `descripcionTipo venta comun para tipo 1`() = runTest {
+    fun `codigoTipo venta comun para tipo 1`() = runTest {
         val puntos = useCase(-29.41, -66.85).getOrThrow()
         val comunes = puntos.filter { it.tipo == TipoPuntoVenta.COMUN }
-        assertTrue(comunes.any { it.descripcionTipo == "Venta de tarjetas comunes" })
+        assertTrue(comunes.any { it.codigoTipo == 1 })
     }
 
     @Test
-    fun `descripcionTipo ATM para tipo 4`() = runTest {
+    fun `codigoTipo ATM para tipo 4`() = runTest {
         val puntos = useCase(-29.41, -66.85).getOrThrow()
         val atm = puntos.first { it.tipo == TipoPuntoVenta.ATM }
-        assertEquals("ATM", atm.descripcionTipo)
+        assertEquals(4, atm.codigoTipo)
     }
 
     @Test
